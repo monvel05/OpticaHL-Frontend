@@ -8,7 +8,7 @@ import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol, 
   IonSearchbar, IonButton, IonCard, IonCardHeader, IonCardTitle, 
   IonCardContent, IonItem, IonLabel, IonInput, IonList, IonIcon, 
-  IonTextarea, ToastController, IonButtons, IonMenuButton
+  IonTextarea, ToastController, IonButtons, IonMenuButton, IonBackButton
 } from '@ionic/angular/standalone';
 import { environment } from 'src/environments/environment';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
@@ -37,7 +37,7 @@ interface Cliente {
     IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol,
     IonSearchbar, IonButton, IonCard, IonCardHeader, IonCardTitle,
     IonCardContent, IonItem, IonLabel, IonInput, IonList, IonIcon,
-    IonTextarea, IonButtons, IonMenuButton
+    IonTextarea, IonButtons, IonMenuButton, IonBackButton
   ]
 })
 export class RefraccionPage implements OnInit {

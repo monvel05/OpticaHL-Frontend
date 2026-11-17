@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 import { 
   IonApp, IonRouterOutlet, IonMenu, IonHeader, IonToolbar, IonTitle, 
   IonContent, IonList, IonItem, IonIcon, IonLabel, IonMenuToggle, IonFooter,
-  ModalController
+  ModalController, IonAvatar, IonBadge
 } from '@ionic/angular/standalone'; 
 
 // Servicios y Componentes
@@ -19,7 +19,8 @@ import {
   cubeOutline, cashOutline, documentTextOutline, 
   peopleOutline, logOutOutline, cartOutline, eyeOutline, barChartOutline, receiptOutline,
   lockClosedOutline, keyOutline, checkmarkCircleOutline, alertCircleOutline, closeCircleOutline,
-  businessOutline, pricetagOutline, helpBuoyOutline, warningOutline, bulbOutline, sendOutline
+  businessOutline, pricetagOutline, helpBuoyOutline, warningOutline, bulbOutline, sendOutline,
+  arrowBack, arrowBackOutline, chevronBack, chevronBackOutline
 } from 'ionicons/icons';
 
 // Interfaz para la configuración de las rutas
@@ -49,12 +50,15 @@ interface AppPage {
     IonIcon,
     IonLabel,
     IonMenuToggle,
-    IonFooter
+    IonFooter,
+    IonAvatar,
+    IonBadge
   ]
 })
 export class AppComponent implements OnInit, OnDestroy {
   public appPages: AppPage[] = [];
   public isAuthenticated = false;
+  public currentUser: Usuario | null = null;
   
   private authSub!: Subscription;
   private userSub!: Subscription;
@@ -103,6 +107,10 @@ export class AppComponent implements OnInit, OnDestroy {
       'warning-outline': warningOutline,
       'bulb-outline': bulbOutline,
       'send-outline': sendOutline,
+      'arrow-back': arrowBack,
+      'arrow-back-outline': arrowBackOutline,
+      'chevron-back': chevronBack,
+      'chevron-back-outline': chevronBackOutline,
       lockClosedOutline,
       keyOutline
     });
@@ -116,6 +124,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // 3. Suscribirse al objeto Usuario para filtrar los módulos disponibles
     this.userSub = this.authService.currentUser$.subscribe((user: Usuario | null) => {
+      this.currentUser = user;
       if (user) {
         this.buildMenuForUser(user);
       } else {

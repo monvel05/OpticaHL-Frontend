@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { 
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, 
   IonCol, IonInput, IonButton, IonCard, IonItem, IonLabel, 
-  IonTextarea, ToastController 
+  IonTextarea, ToastController, IonButtons, IonBackButton, IonMenuButton 
 } from '@ionic/angular/standalone';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 
@@ -22,7 +22,7 @@ interface DetalleVale {
   imports: [
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, 
     IonContent, IonGrid, IonRow, IonCol, IonInput, IonButton, 
-    IonCard, IonItem, IonLabel, IonTextarea
+    IonCard, IonItem, IonLabel, IonTextarea, IonButtons, IonBackButton, IonMenuButton
   ]
 })
 export class ValesInventarioPage implements OnInit {

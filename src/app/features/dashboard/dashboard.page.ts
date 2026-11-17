@@ -395,7 +395,7 @@ export class DashboardPage implements OnInit {
     // 6. Reporte de Ventas Completo
     this.dashboardService.getReporteVentasCompleto(this.filtros.fechaInicio, this.filtros.fechaFin).subscribe({
       next: (ventas) => {
-        this.reporteVentas = ventas;
+        this.reporteVentas = (ventas || []).filter(v => !String(v.folio || '').toUpperCase().startsWith('RX-'));
         checkFinalizado();
       },
       error: () => checkFinalizado()

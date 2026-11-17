@@ -32,7 +32,7 @@
             <ion-list lines="inset" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px;">
               @for (paciente of resultadosBusqueda; track paciente.id_cliente) {
                 <ion-item button (click)="seleccionarPaciente(paciente)">
-                  <ion-avatar slot="start" style="background: #3880ff; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; width: 36px; height: 36px;">
+                  <ion-avatar slot="start" style="background: #930500; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; width: 36px; height: 36px;">
                     {{ (paciente.nombre_completo || 'P').charAt(0).toUpperCase() }}
                   </ion-avatar>
                   <ion-label>
@@ -48,12 +48,12 @@
           @if (cargando) {
             <div class="ion-text-center ion-padding">
               <ion-spinner name="crescent" color="primary"></ion-spinner>
-              <p style="font-size: 0.85em; color: gray; margin-top: 5px;">Buscando en la base de datos...</p>
+              <p style="font-size: 0.85em; color: #554F47; margin-top: 5px;">Buscando en la base de datos...</p>
             </div>
           }
           
           <div class="ion-text-center ion-padding-horizontal" style="margin-top: 10px;">
-            <p style="font-size: 0.9em; color: gray;">¿Es un paciente nuevo?</p>
+            <p style="font-size: 0.9em; color: #554F47;">¿Es un paciente nuevo?</p>
             <ion-button expand="block" fill="outline" shape="round" color="primary" (click)="abrirModalNuevoPaciente()">
               <ion-icon name="person-add-outline" slot="start"></ion-icon>
               Registrar Nuevo Paciente

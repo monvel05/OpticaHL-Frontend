@@ -6,7 +6,7 @@ import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, 
   IonCol, IonRadioGroup, IonRadio, IonInput, IonButton, 
   IonCard, ModalController, ToastController, AlertController, 
-  IonItem, IonLabel, IonButtons, IonIcon 
+  IonItem, IonLabel, IonButtons, IonIcon, IonBackButton, IonMenuButton 
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { printOutline, addOutline, trashOutline } from 'ionicons/icons';
@@ -21,7 +21,7 @@ import { ArticuloModalComponent, Articulo } from '../../shared/components/articu
   imports: [
     CommonModule, DecimalPipe, FormsModule, IonHeader, IonToolbar, IonTitle, 
     IonContent, IonGrid, IonRow, IonCol, IonRadioGroup, IonRadio, 
-    IonInput, IonButton, IonCard, IonItem, IonLabel, IonButtons, IonIcon
+    IonInput, IonButton, IonCard, IonItem, IonLabel, IonButtons, IonIcon, IonBackButton, IonMenuButton
   ]
 })
 export class ComprasPage implements OnInit {

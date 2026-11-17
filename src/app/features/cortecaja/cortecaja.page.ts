@@ -1,11 +1,11 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+
 import { 
   IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, 
   IonIcon, IonContent, IonCard, IonCardHeader, IonCardTitle, 
-  IonCardContent, IonRow, IonCol, IonList, IonItem, IonLabel, IonBackButton,
+  IonCardContent, IonRow, IonCol, IonList, IonItem, IonLabel, IonBackButton, IonMenuButton,
   AlertController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -25,7 +25,7 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
     BotonSoporteComponent,
     CommonModule,
     FormsModule,
-    RouterLink,
+
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -42,6 +42,8 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
     IonList,
     IonItem,
     IonLabel,
+    IonBackButton,
+    IonMenuButton,
   ]
 })
 export class CortecajaPage implements OnInit {

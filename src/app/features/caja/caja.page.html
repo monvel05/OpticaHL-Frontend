@@ -66,7 +66,7 @@
                 <h3 style="font-weight: bold; color: #2c3e50; margin-bottom: 2px;">
                   {{ orden.folio || orden.folio_orden }}
                 </h3>
-                <p style="font-size: 12px; color: #666;">
+                <p style="font-size: 12px; color: #3D3833;">
                   Cliente: {{ orden.paciente || orden.paciente_nombre || 'Venta General' }}
                 </p>
               </ion-label>
@@ -106,7 +106,7 @@
       
       <!-- Encabezado con color dinámico -->
       <ion-card-header [color]="esLiquidada ? 'success' : 'medium'" style="padding: 12px 16px;">
-        <ion-card-title style="font-size: 16px; font-weight: bold; color: white; display: flex; justify-content: space-between; align-items: center;">
+        <ion-card-title [style.color]="esLiquidada ? '#1E1C1A' : '#ffffff'" style="font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
           <span>Orden de: {{ ordenSeleccionada.paciente || ordenSeleccionada.paciente_nombre || 'Cliente General' }}</span>
           <span style="font-size: 12px; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 6px;">
             {{ esLiquidada ? 'LIQUIDADO' : 'PENDIENTE' }}

@@ -310,7 +310,7 @@ export class DashboardService {
       params.fechaFin = fechaFin;
     }
     return this.http.get<{ exito: boolean; datos: VentaReporte[] }>(`${this.apiUrl}/ventas-completo`, { params }).pipe(
-      map(res => res.exito && res.datos ? res.datos : []),
+      map(res => (res.exito && res.datos ? res.datos.filter(v => !String((v as any).folio_orden || (v as any).folio || '').toUpperCase().startsWith('RX-')) : [])),
       catchError(() => of([]))
     );
   }
@@ -323,7 +323,7 @@ export class DashboardService {
       anio: (anio || hoy.getFullYear()).toString()
     };
     return this.http.get<{ exito: boolean; datos: DescuentoReporte[] }>(`${this.apiUrl}/descuentos-mensuales`, { params }).pipe(
-      map(res => res.exito && res.datos ? res.datos : []),
+      map(res => (res.exito && res.datos ? res.datos.filter(v => !String((v as any).folio_orden || (v as any).folio || '').toUpperCase().startsWith('RX-')) : [])),
       catchError(() => of([]))
     );
   }
