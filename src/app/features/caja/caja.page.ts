@@ -26,7 +26,7 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
   templateUrl: './caja.page.html',
   styleUrls: ['./caja.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ 
     BotonSoporteComponent, 
     CommonModule,

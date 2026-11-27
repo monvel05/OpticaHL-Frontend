@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, inject, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -14,6 +14,7 @@ import { OperadoresService, Operador, CatalogosOperador } from '../../../core/se
 @Component({
   selector: 'app-modal-operador',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, 
     IonContent, IonButton, IonButtons, IonItem, IonLabel, 

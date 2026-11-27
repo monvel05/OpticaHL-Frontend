@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,6 +19,7 @@ interface DetalleVale {
   selector: 'app-vales-inventario',
   templateUrl: './vales-inventario.page.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, 
     IonContent, IonGrid, IonRow, IonCol, IonInput, IonButton, 

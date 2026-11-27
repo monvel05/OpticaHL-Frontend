@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { 
   IonHeader, IonToolbar, IonTitle, IonContent, IonButton, 
@@ -12,6 +12,7 @@ import { ProveedoresService, Proveedor } from '../../../core/services/proveedore
   templateUrl: './proveedor-modal.component.html',
   styleUrls: ['./proveedor-modal.component.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, 
     IonHeader, IonToolbar, IonTitle, IonContent, IonButton, 
