@@ -26,7 +26,7 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
   templateUrl: './caja.page.html',
   styleUrls: ['./caja.page.scss'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ 
     BotonSoporteComponent, 
     CommonModule,
@@ -87,7 +87,8 @@ export class CajaPage implements OnInit {
         const lista: any[] = res?.datos || res || [];
 
         if (Array.isArray(lista)) {
-          const listaOrdenada = [...lista].sort((a, b) => {
+          const soloOrdenes = lista.filter((ord: any) => !String(ord.folio_orden || ord.folio || '').toUpperCase().startsWith('RX-'));
+          const listaOrdenada = [...soloOrdenes].sort((a, b) => {
             const fechaA = new Date(a.fecha_emision || a.fecha_creacion || a.created_at || 0).getTime();
             const fechaB = new Date(b.fecha_emision || b.fecha_creacion || b.created_at || 0).getTime();
 
@@ -124,6 +125,10 @@ export class CajaPage implements OnInit {
     if (!termino || termino.trim() === '') return;
 
     const terminoLimpio = termino.trim();
+    if (terminoLimpio.toUpperCase().startsWith('RX-')) {
+      window.alert('El folio ingresado corresponde a un examen de vista (RX), no a una orden de cobro.');
+      return;
+    }
 
     this.ordenService.obtenerOrdenPorFolio(terminoLimpio).subscribe({
       next: (respuesta: any) => {
@@ -168,7 +173,9 @@ export class CajaPage implements OnInit {
       next: (res: any) => {
         const lista: any[] = res?.datos || res || [];
 
-        const coincidencia = lista.find((ord: any) => {
+        const coincidencia = lista
+          .filter((ord: any) => !String(ord.folio_orden || ord.folio || '').toUpperCase().startsWith('RX-'))
+          .find((ord: any) => {
           const nombre = String(ord.paciente || ord.paciente_nombre || ord.cliente || '').toLowerCase();
           const folio = String(ord.folio_orden || ord.folio || '').toLowerCase();
           return nombre.includes(terminoLower) || folio.includes(terminoLower);

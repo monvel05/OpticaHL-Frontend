@@ -1,5 +1,9 @@
 <ion-header [translucent]="true" class="ion-no-border">
   <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/caja" text="Volver"></ion-back-button>
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
     <ion-title style="font-weight: bold;">Corte de Caja del Día</ion-title>
     <ion-buttons slot="end">
       <app-boton-soporte></app-boton-soporte>
@@ -11,17 +15,6 @@
 </ion-header>
 
 <ion-content color="light" class="ion-padding">
-
-  <!-- Botón Secundario de Regreso a Caja -->
-  <ion-button 
-    fill="clear" 
-    color="dark" 
-    size="small" 
-    routerLink="/caja"
-    style="margin-bottom: 8px; font-weight: bold;">
-    <ion-icon name="arrow-back-outline" slot="start"></ion-icon>
-    Volver a Caja
-  </ion-button>
 
   <!-- Botón Registrar Gasto/Salida -->
   <ion-button 
@@ -37,7 +30,7 @@
   <!-- Tarjeta de Saldos y Totales -->
   <ion-card style="border-radius: 12px; margin: 0 0 16px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
     <ion-card-header color="secondary">
-      <ion-card-title style="font-size: 16px; font-weight: bold; color: white;">
+      <ion-card-title style="font-size: 16px; font-weight: bold; color: #1E1C1A;">
         💰 Dinero en Mostrador / Total Acumulado
       </ion-card-title>
     </ion-card-header>
@@ -46,19 +39,19 @@
       <!-- Desglose por Método -->
       <ion-row>
         <ion-col size="4" class="ion-text-center">
-          <p style="margin:0; font-size: 12px; color: #666; font-weight: 600;">EFECTIVO</p>
+          <p style="margin:0; font-size: 12px; color: #3D3833; font-weight: 600;">EFECTIVO</p>
           <h3 style="margin: 4px 0; color: #2e7d32; font-weight: bold;">
             {{ datosCorte?.resumen?.desglose?.efectivo || 0 | currency:'USD':'symbol':'1.2-2' }}
           </h3>
         </ion-col>
         <ion-col size="4" class="ion-text-center">
-          <p style="margin:0; font-size: 12px; color: #666; font-weight: 600;">TARJETA</p>
+          <p style="margin:0; font-size: 12px; color: #3D3833; font-weight: 600;">TARJETA</p>
           <h3 style="margin: 4px 0; color: #1565c0; font-weight: bold;">
             {{ datosCorte?.resumen?.desglose?.tarjeta || 0 | currency:'USD':'symbol':'1.2-2' }}
           </h3>
         </ion-col>
         <ion-col size="4" class="ion-text-center">
-          <p style="margin:0; font-size: 12px; color: #666; font-weight: 600;">TRANSF.</p>
+          <p style="margin:0; font-size: 12px; color: #3D3833; font-weight: 600;">TRANSF.</p>
           <h3 style="margin: 4px 0; color: #6a1b9a; font-weight: bold;">
             {{ datosCorte?.resumen?.desglose?.transferencia || 0 | currency:'USD':'symbol':'1.2-2' }}
           </h3>
@@ -69,19 +62,19 @@
 
       <!-- Ingresos y Gastos acumulados -->
       <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-        <span style="color: #555; font-size: 13px;">Total Entradas / Ventas:</span>
+        <span style="color: #3D3833; font-size: 13px;">Total Entradas / Ventas:</span>
         <strong style="color: #2e7d32;">+{{ datosCorte?.resumen?.totalIngresos || 0 | currency:'USD':'symbol':'1.2-2' }}</strong>
       </div>
 
       <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
-        <span style="color: #555; font-size: 13px;">Total Gastos / Salidas:</span>
+        <span style="color: #3D3833; font-size: 13px;">Total Gastos / Salidas:</span>
         <strong style="color: #c62828;">-{{ datosCorte?.resumen?.totalEgresos || 0 | currency:'USD':'symbol':'1.2-2' }}</strong>
       </div>
 
       <hr style="border: 0; border-top: 1px solid #ddd; margin: 8px 0;">
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-        <span style="font-weight: bold; font-size: 15px; color: #444;">TOTAL NETO EN CAJA:</span>
+        <span style="font-weight: bold; font-size: 15px; color: #1E1C1A;">TOTAL NETO EN CAJA:</span>
         <span style="font-weight: bold; font-size: 20px; color: #2c3e50;">
           {{ datosCorte?.resumen?.saldoNeto || 0 | currency:'USD':'symbol':'1.2-2' }}
         </span>

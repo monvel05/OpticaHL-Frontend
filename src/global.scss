@@ -21,9 +21,6 @@
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/* Google Fonts: Plus Jakarta Sans */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600&display=swap');
-
 /* Reset e Integración de Fuente Global */
 * {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
@@ -33,7 +30,7 @@
 html, body {
   background-color: #FFF9EF !important;
   color: #1E1C1A !important;
-  font-weight: 300; /* Light para el cuerpo de texto */
+  font-weight: 400; /* Regular y legible para el cuerpo de texto */
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   height: 100%;
   width: 100%;
@@ -110,31 +107,62 @@ h1, h2, h3, h4, h5, h6,
 ion-title, .ion-title,
 .title, .card-title, .page-title,
 .modal-title, .header-title {
-  font-weight: 400 !important; /* Regular 400 para títulos según requerimiento */
+  font-weight: 600 !important; /* Semi-bold para jerarquía clara */
   color: #1E1C1A !important;
   letter-spacing: -0.2px;
 }
 
-p, span, div, td, th, li, a, label,
-ion-label, ion-card-content, ion-text,
-.body-text, .description, .subtitle {
-  font-weight: 200 !important; /* Extra Light 200 / Light 300 para el resto */
+/* Títulos en Toolbar Primario (Sangría) */
+ion-toolbar[color="primary"] ion-title,
+ion-toolbar[color="primary"] .ion-title {
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
 }
 
-/* Ajuste específico para cuando se requiere ligeramente más cuerpo en textos */
-b, strong, .font-medium {
+/* Cuerpo de texto legible en pantallas de alta y baja resolución */
+p, span, div, td, th, li, a, label,
+ion-label, ion-card-content, ion-text,
+.body-text {
+  font-weight: 400 !important; /* Regular 400 */
+}
+
+/* Subtítulos y textos secundarios con alto contraste legible */
+.description, .subtitle, ion-card-subtitle, .text-muted, .subtext {
   font-weight: 400 !important;
+  color: #554F47 !important;
+}
+
+/* Ajuste específico para datos destacados, encabezados y negritas */
+b, strong, .font-medium, .font-bold {
+  font-weight: 600 !important;
 }
 
 /* Estilos de Botones (Redondeados 12px) */
 ion-button, button, .btn {
   --border-radius: 12px !important;
   border-radius: 12px !important;
-  font-weight: 400 !important; /* Regular */
+  font-weight: 500 !important; /* Medium para botones */
   letter-spacing: 0.2px;
   text-transform: none !important;
   box-shadow: none;
   transition: all 0.2s ease-in-out;
+}
+
+/* Estilo unificado para botones de regreso (Back Button) */
+ion-back-button {
+  --color: #FFFFFF !important;
+  font-weight: 500 !important;
+  display: inline-flex;
+  align-items: center;
+
+  &::part(native) {
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+ion-toolbar:not([color="primary"]) ion-back-button {
+  --color: #930500 !important;
 }
 
 /* Botón Primario (Rojo Sangría) */
@@ -197,15 +225,17 @@ ion-card-content {
 /* Estilos de Entradas e Inputs (Redondeados 10px) */
 ion-input, ion-select, ion-textarea, ion-searchbar, input, select, textarea {
   --background: #FFFFFF !important;
+  --color: #1E1C1A !important;
+  color: #1E1C1A !important;
   --border-radius: 10px !important;
   --border-color: #E5DFD3 !important;
   --border-width: 1.5px !important;
   --padding-start: 12px !important;
   --padding-end: 12px !important;
-  --placeholder-color: #A09A92 !important;
+  --placeholder-color: #6E675F !important;
   --placeholder-opacity: 1 !important;
   border-radius: 10px !important;
-  font-weight: 300 !important;
+  font-weight: 400 !important;
 }
 
 ion-item {
@@ -228,7 +258,7 @@ table, .table {
   th {
     background: #F5EFE0;
     color: #1E1C1A;
-    font-weight: 400 !important;
+    font-weight: 600 !important;
     padding: 12px 16px;
     text-align: left;
     border-bottom: 1px solid #E5DFD3;
@@ -236,7 +266,7 @@ table, .table {
 
   td {
     padding: 12px 16px;
-    font-weight: 300 !important;
+    font-weight: 400 !important;
     border-bottom: 1px solid rgba(30, 28, 26, 0.05);
     color: #1E1C1A;
   }

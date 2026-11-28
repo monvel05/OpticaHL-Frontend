@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, inject, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -13,6 +13,7 @@ import { SucursalesService, Sucursal } from '../../../core/services/sucursales.s
 @Component({
   selector: 'app-modal-sucursal',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, 
     IonContent, IonButton, IonButtons, IonItem, IonLabel, 

@@ -1,11 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { 
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, 
   IonCol, IonInput, IonButton, IonCard, IonItem, IonLabel, 
-  IonTextarea, ToastController 
+  IonTextarea, ToastController, IonButtons, IonBackButton, IonMenuButton 
 } from '@ionic/angular/standalone';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 
@@ -19,10 +19,11 @@ interface DetalleVale {
   selector: 'app-vales-inventario',
   templateUrl: './vales-inventario.page.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, 
     IonContent, IonGrid, IonRow, IonCol, IonInput, IonButton, 
-    IonCard, IonItem, IonLabel, IonTextarea
+    IonCard, IonItem, IonLabel, IonTextarea, IonButtons, IonBackButton, IonMenuButton
   ]
 })
 export class ValesInventarioPage implements OnInit {

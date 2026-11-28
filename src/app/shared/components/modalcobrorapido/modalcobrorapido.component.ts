@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ModalController,
@@ -48,6 +48,7 @@ export interface ItemCobroRapido {
   templateUrl: './modalcobrorapido.component.html',
   styleUrls: ['./modalcobrorapido.component.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     IonHeader,

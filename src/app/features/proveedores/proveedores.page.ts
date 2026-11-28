@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -18,6 +18,7 @@ import { ModalMarcasComponent } from '../../shared/components/modal-marcas/modal
   selector: 'app-proveedores',
   templateUrl: './proveedores.page.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle,
     IonContent, IonGrid, IonRow, IonCol, IonSelect, IonSelectOption,

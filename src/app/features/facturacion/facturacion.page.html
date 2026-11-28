@@ -1,6 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
+      <ion-back-button defaultHref="/mostrador" text="Volver"></ion-back-button>
       <ion-menu-button></ion-menu-button>
     </ion-buttons>
     <ion-title>
@@ -84,7 +85,9 @@
                       </div>
                       <div class="pill-body">
                         <span class="cliente-nombre"><ion-icon name="person-outline"></ion-icon> {{ ord.paciente_nombre || 'Cliente General' }}</span>
-                        <span class="rfc-sub" *ngIf="ord.rfc">RFC: {{ ord.rfc }}</span>
+                        @if (ord.rfc) {
+                          <span class="rfc-sub">RFC: {{ ord.rfc }}</span>
+                        }
                       </div>
                       <div class="pill-checkbox">
                         <ion-icon [name]="esFolioSeleccionado(ord.folio) ? 'checkmark-circle-outline' : 'add-circle-outline'"></ion-icon>
@@ -543,7 +546,8 @@
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
-      <ion-content class="ion-padding text-center" *ngIf="facturaExitoData">
+      @if (facturaExitoData) {
+        <ion-content class="ion-padding text-center">
         <div class="exito-icon-container">
           <ion-icon name="checkmark-circle-outline"></ion-icon>
         </div>
@@ -574,7 +578,8 @@
         <ion-button fill="outline" color="dark" expand="block" (click)="cerrarModalExito()" class="btn-cerrar-modal">
           Aceptar y Cerrar
         </ion-button>
-      </ion-content>
+        </ion-content>
+      }
     </ng-template>
   </ion-modal>
 
@@ -591,7 +596,8 @@
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
-      <ion-content class="ion-padding" *ngIf="facturaACancelar">
+      @if (facturaACancelar) {
+        <ion-content class="ion-padding">
         <ion-text color="dark">
           <p>Vas a solicitar la cancelación fiscal del CFDI ante el SAT para la factura <strong>{{ facturaACancelar.num_factura }}</strong> (UUID: {{ facturaACancelar.uuid }}).</p>
         </ion-text>
@@ -626,7 +632,8 @@
             }
           </ion-button>
         </div>
-      </ion-content>
+        </ion-content>
+      }
     </ng-template>
   </ion-modal>
 

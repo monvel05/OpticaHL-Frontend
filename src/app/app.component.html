@@ -3,8 +3,32 @@
     <ion-menu contentId="main-content" type="overlay">
       <ion-header>
         <ion-toolbar color="primary">
-          <ion-title>Menú Óptica</ion-title>
+          <ion-title style="font-weight: 600;">Óptica Hospital de Lentes</ion-title>
         </ion-toolbar>
+
+        @if (currentUser) {
+          <div style="background: #FFF9EF; padding: 12px 16px; border-bottom: 1px solid rgba(30, 28, 26, 0.08); display: flex; align-items: center; gap: 12px;">
+            <ion-avatar style="width: 38px; height: 38px; background: #930500; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; flex-shrink: 0; border-radius: 50%;">
+              {{ (currentUser.nombre_completo || currentUser.usuario_login || 'O').charAt(0).toUpperCase() }}
+            </ion-avatar>
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 600; font-size: 13px; color: #1E1C1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ currentUser.nombre_completo || currentUser.usuario_login || 'Operador' }}
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
+                <ion-badge color="secondary" style="font-size: 10px; padding: 2px 6px; font-weight: 600; color: #1E1C1A;">
+                  {{ (currentUser.roles && currentUser.roles.length > 0) ? currentUser.roles[0] : 'OPERADOR' }}
+                </ion-badge>
+                @if (currentUser.id_sucursal) {
+                  <span style="font-size: 11px; color: #554F47; font-weight: 500;">
+                    Suc. #{{ currentUser.id_sucursal }}
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
       </ion-header>
 
       <ion-content>

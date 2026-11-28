@@ -1,4 +1,4 @@
-import { Component, Input, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnInit, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { 
   IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, 
@@ -36,7 +36,7 @@ import { cashOutline } from 'ionicons/icons';
     IonIcon
   ],
 })
-export class ModalPagoComponent {
+export class ModalPagoComponent implements OnInit {
 
   private modalCtrl = inject(ModalController);
 

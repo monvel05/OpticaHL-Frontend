@@ -5,7 +5,7 @@ import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol, 
   IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, 
   IonButton, IonIcon, IonItem, IonLabel, IonInput, IonSelect, IonSelectOption, 
-  IonToggle, IonBadge, IonSearchbar, IonSpinner, IonModal, IonButtons, IonText, IonChip, IonMenuButton
+  IonToggle, IonBadge, IonSearchbar, IonSpinner, IonModal, IonButtons, IonText, IonChip, IonMenuButton, IonBackButton
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { 
@@ -29,7 +29,7 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
     IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol, 
     IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, 
     IonButton, IonIcon, IonItem, IonLabel, IonInput, IonSelect, IonSelectOption, 
-    IonToggle, IonBadge, IonSearchbar, IonSpinner, IonModal, IonButtons, IonText, IonChip, IonMenuButton
+    IonToggle, IonBadge, IonSearchbar, IonSpinner, IonModal, IonButtons, IonText, IonChip, IonMenuButton, IonBackButton
   ]
 })
 export class FacturacionPage implements OnInit {
@@ -202,7 +202,7 @@ export class FacturacionPage implements OnInit {
     this.facturacionService.obtenerOrdenesDisponibles(term.trim()).subscribe({
       next: (res) => {
         if (res && res.exito) {
-          this.ordenesDisponibles = res.datos || [];
+          this.ordenesDisponibles = (res.datos || []).filter((o: any) => !String(o.folio_orden || o.folio || '').toUpperCase().startsWith('RX-'));
         }
         this.cargandoOrdenes = false;
         this.cdr.detectChanges();

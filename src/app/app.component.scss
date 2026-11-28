@@ -7,7 +7,7 @@ ion-menu {
     --color: #FFFFFF !important;
 
     ion-title {
-      font-weight: 400 !important;
+      font-weight: 600 !important;
       color: #FFFFFF !important;
       letter-spacing: 0.3px;
     }
@@ -28,7 +28,7 @@ ion-menu {
     --color: #1E1C1A;
     --border-radius: 12px;
     margin-bottom: 6px;
-    font-weight: 300;
+    font-weight: 500;
     transition: all 0.2s ease;
 
     ion-icon {
@@ -39,7 +39,7 @@ ion-menu {
     &.selected {
       --background: #95BBEA !important;
       --color: #1E1C1A !important;
-      font-weight: 400 !important;
+      font-weight: 600 !important;
 
       ion-icon {
         color: #930500 !important;

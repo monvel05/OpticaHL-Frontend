@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -8,7 +8,7 @@ import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol, 
   IonSearchbar, IonButton, IonCard, IonCardHeader, IonCardTitle, 
   IonCardContent, IonItem, IonLabel, IonInput, IonList, IonIcon, 
-  IonTextarea, ToastController, IonButtons, IonMenuButton
+  IonTextarea, ToastController, IonButtons, IonMenuButton, IonBackButton
 } from '@ionic/angular/standalone';
 import { environment } from 'src/environments/environment';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
@@ -29,6 +29,7 @@ interface Cliente {
   templateUrl: './refraccion.page.html',
   styleUrls: ['./refraccion.page.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     BotonSoporteComponent,
     CommonModule,
@@ -37,7 +38,7 @@ interface Cliente {
     IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol,
     IonSearchbar, IonButton, IonCard, IonCardHeader, IonCardTitle,
     IonCardContent, IonItem, IonLabel, IonInput, IonList, IonIcon,
-    IonTextarea, IonButtons, IonMenuButton
+    IonTextarea, IonButtons, IonMenuButton, IonBackButton
   ]
 })
 export class RefraccionPage implements OnInit {
