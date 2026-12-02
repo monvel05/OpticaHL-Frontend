@@ -56,17 +56,28 @@ export class LoginPage implements OnInit {
   cargarSucursalesActivas() {
     this.sucursalesService.obtenerSucursales({ activo: 'true' }).subscribe({
       next: (sucursales) => {
-        if (sucursales && sucursales.length > 0) {
-          // Filtrar estrictamente solo aquellas donde activo sea verdadero
-          this.sucursalesActivas = sucursales.filter(s => s.activo === true);
-          const actualVal = this.loginForm.get('sucursal_actual')?.value;
+        const activas = (sucursales || []).filter(s => {
+          const val: any = s.activo;
+          return val === true || val === 1 || val === '1' || val === 'true';
+        });
+        this.sucursalesActivas = activas;
+
+        const actualVal = this.loginForm.get('sucursal_actual')?.value;
+        if (this.sucursalesActivas.length > 0) {
           if (!this.sucursalesActivas.some(s => s.id_sucursal === actualVal)) {
             this.loginForm.patchValue({ sucursal_actual: this.sucursalesActivas[0].id_sucursal });
           }
-          this.cdr.detectChanges();
+        } else {
+          this.loginForm.patchValue({ sucursal_actual: '' });
         }
+        this.cdr.detectChanges();
       },
-      error: (err) => console.warn('No se pudieron cargar sucursales activas en login:', err)
+      error: (err) => {
+        console.warn('No se pudieron cargar sucursales activas en login:', err);
+        this.sucursalesActivas = [];
+        this.loginForm.patchValue({ sucursal_actual: '' });
+        this.cdr.detectChanges();
+      }
     });
   }
 
