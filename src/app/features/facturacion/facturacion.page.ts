@@ -90,23 +90,35 @@ export class FacturacionPage implements OnInit {
 
   // Catálogos SAT CFDI 4.0
   regimenesFiscales = [
-    { codigo: '601', descripcion: '601 - General de Ley Personas Morales' },
-    { codigo: '603', descripcion: '603 - Personas Morales con Fines no Lucrativos' },
-    { codigo: '605', descripcion: '605 - Sueldos y Salarios e Ingresos por Asimilados' },
-    { codigo: '606', descripcion: '606 - Arrendamiento' },
-    { codigo: '612', descripcion: '612 - Personas Físicas con Actividades Empresariales y Profesionales' },
-    { codigo: '616', descripcion: '616 - Sin obligaciones fiscales' },
-    { codigo: '625', descripcion: '625 - Régimen de las Actividades Empresariales con Ingresos en Plataformas Tecnológicas' },
-    { codigo: '626', descripcion: '626 - Régimen Simplificado de Confianza (RESICO)' }
+    { codigo: '601', descripcion: '601 - General de Ley Personas Morales', persona: 'M' },
+    { codigo: '603', descripcion: '603 - Personas Morales con Fines no Lucrativos', persona: 'M' },
+    { codigo: '605', descripcion: '605 - Sueldos y Salarios e Ingresos Asimilados a Salarios', persona: 'F' },
+    { codigo: '606', descripcion: '606 - Arrendamiento', persona: 'F' },
+    { codigo: '607', descripcion: '607 - Régimen de Enajenación o Adquisición de Bienes', persona: 'F' },
+    { codigo: '608', descripcion: '608 - Demás ingresos', persona: 'F' },
+    { codigo: '610', descripcion: '610 - Residentes en el Extranjero sin Establecimiento Permanente en México', persona: 'AMBOS' },
+    { codigo: '611', descripcion: '611 - Ingresos por Dividendos (socios y accionistas)', persona: 'F' },
+    { codigo: '612', descripcion: '612 - Personas Físicas con Actividades Empresariales y Profesionales', persona: 'F' },
+    { codigo: '614', descripcion: '614 - Ingresos por intereses', persona: 'F' },
+    { codigo: '615', descripcion: '615 - Régimen de los ingresos por obtención de premios', persona: 'F' },
+    { codigo: '616', descripcion: '616 - Sin obligaciones fiscales', persona: 'F' },
+    { codigo: '620', descripcion: '620 - Sociedades Cooperativas de Producción que optan por diferir sus ingresos', persona: 'M' },
+    { codigo: '621', descripcion: '621 - Incorporación Fiscal', persona: 'F' },
+    { codigo: '622', descripcion: '622 - Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras', persona: 'AMBOS' },
+    { codigo: '623', descripcion: '623 - Opcional para Grupos de Sociedades', persona: 'M' },
+    { codigo: '624', descripcion: '624 - Coordinados', persona: 'M' },
+    { codigo: '625', descripcion: '625 - Régimen de las Actividades Empresariales con ingresos a través de Plataformas Tecnológicas', persona: 'F' },
+    { codigo: '626', descripcion: '626 - Régimen Simplificado de Confianza (RESICO)', persona: 'AMBOS' }
   ];
 
   usosCFDI = [
-    { codigo: 'G01', descripcion: 'G01 - Adquisición de mercancías' },
-    { codigo: 'G03', descripcion: 'G03 - Gastos en general' },
-    { codigo: 'CP01', descripcion: 'CP01 - Pagos' },
-    { codigo: 'S01', descripcion: 'S01 - Sin efectos fiscales' },
-    { codigo: 'P01', descripcion: 'P01 - Por definir' },
-    { codigo: 'D01', descripcion: 'D01 - Honorarios médicos, dentales y gastos hospitalarios' }
+    { codigo: 'G01', descripcion: 'G01 - Adquisición de mercancías', regimenes: ['601', '603', '606', '612', '620', '621', '622', '623', '624', '625', '626'], persona: 'AMBOS' },
+    { codigo: 'G02', descripcion: 'G02 - Devoluciones, descuentos o bonificaciones', regimenes: ['601', '603', '606', '612', '620', '621', '622', '623', '624', '625', '626'], persona: 'AMBOS' },
+    { codigo: 'G03', descripcion: 'G03 - Gastos en general', regimenes: ['601', '603', '606', '612', '620', '621', '622', '623', '624', '625', '626'], persona: 'AMBOS' },
+    { codigo: 'D01', descripcion: 'D01 - Honorarios médicos, dentales y gastos hospitalarios', regimenes: ['605', '606', '607', '608', '611', '612', '614', '615', '621', '622', '625', '626'], persona: 'F' },
+    { codigo: 'D02', descripcion: 'D02 - Gastos médicos por incapacidad o discapacidad', regimenes: ['605', '606', '607', '608', '611', '612', '614', '615', '621', '622', '625', '626'], persona: 'F' },
+    { codigo: 'S01', descripcion: 'S01 - Sin efectos fiscales', regimenes: ['601', '603', '605', '606', '607', '608', '610', '611', '612', '614', '615', '616', '620', '621', '622', '623', '624', '625', '626'], persona: 'AMBOS' },
+    { codigo: 'CP01', descripcion: 'CP01 - Pagos', regimenes: ['601', '603', '605', '606', '607', '608', '610', '611', '612', '614', '615', '616', '620', '621', '622', '623', '624', '625', '626'], persona: 'AMBOS' }
   ];
 
   formasPago = [
@@ -123,10 +135,11 @@ export class FacturacionPage implements OnInit {
   ];
 
   clavesProdServ = [
-    { codigo: '82121500', descripcion: '82121500 - Servicios de impresión y óptica' },
-    { codigo: '60121000', descripcion: '60121000 - Equipo e insumos ópticos / lentes' },
-    { codigo: '42142900', descripcion: '42142900 - Lentes oftálmicos / anteojos' },
-    { codigo: '01010101', descripcion: '01010101 - No existe en el catálogo' }
+    { codigo: '42142901', descripcion: '42142901 - Anteojos / Armazón' },
+    { codigo: '42142902', descripcion: '42142902 - Micas / Material' },
+    { codigo: '42142904', descripcion: '42142904 - Accesorios / Tornillos / Refacciones' },
+    { codigo: '42142900', descripcion: '42142900 - Servicios / Capas' },
+    { codigo: '42142913', descripcion: '42142913 - Lentes de Contacto' }
   ];
 
   clavesUnidad = [
@@ -169,6 +182,39 @@ export class FacturacionPage implements OnInit {
     this.cargarHistorialFacturas();
   }
 
+  get regimenesCompatibles() {
+    const rfc = String(this.facturaForm?.get('rfc')?.value || '').trim().toUpperCase();
+    if (rfc.length === 12) {
+      return this.regimenesFiscales.filter(r => r.persona === 'M' || r.persona === 'AMBOS');
+    }
+    if (rfc.length === 13) {
+      return this.regimenesFiscales.filter(r => r.persona === 'F' || r.persona === 'AMBOS');
+    }
+    return this.regimenesFiscales;
+  }
+
+  get usosCFDICompatibles() {
+    const regimen = String(this.facturaForm?.get('regimen_fiscal')?.value || '').trim();
+    const rfc = String(this.facturaForm?.get('rfc')?.value || '').trim().toUpperCase();
+    const esMoral = rfc.length === 12;
+
+    return this.usosCFDI.filter(u => {
+      if (esMoral && u.persona === 'F') return false;
+      if (regimen && !u.regimenes.includes(regimen)) return false;
+      return true;
+    });
+  }
+
+  private sincronizarUsoCfdiConRegimen() {
+    const compatibles = this.usosCFDICompatibles;
+    const usoActual = this.facturaForm.get('uso_cfdi')?.value;
+    if (compatibles.length > 0 && !compatibles.some(u => u.codigo === usoActual)) {
+      const regimen = this.facturaForm.get('regimen_fiscal')?.value;
+      const preferido = regimen === '616' ? 'S01' : (compatibles.find(u => u.codigo === 'G03')?.codigo || compatibles[0].codigo);
+      this.facturaForm.patchValue({ uso_cfdi: preferido }, { emitEvent: false });
+    }
+  }
+
   inicializarFormulario() {
     this.facturaForm = this.fb.group({
       rfc: ['XAXX010101000', [Validators.required, Validators.pattern(/^([A-ZÑ&]{3,4}) ?(?:\d{2})(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:[A-Z\d]{3})?$/i)]],
@@ -177,11 +223,28 @@ export class FacturacionPage implements OnInit {
       cp: ['20000', [Validators.required, Validators.pattern(/^\d{5}$/)]],
       email: ['', [Validators.email]],
       domicilio: [''],
-      uso_cfdi: ['G01', [Validators.required]],
+      uso_cfdi: ['S01', [Validators.required]],
       metodo_pago: ['PUE', [Validators.required]],
       forma_pago: ['01', [Validators.required]],
       serie: ['FAC', [Validators.required]],
       moneda: ['MXN', [Validators.required]]
+    });
+
+    this.facturaForm.get('regimen_fiscal')?.valueChanges.subscribe(() => {
+      this.sincronizarUsoCfdiConRegimen();
+    });
+
+    this.facturaForm.get('rfc')?.valueChanges.subscribe((nuevoRfc) => {
+      const rfcClean = String(nuevoRfc || '').trim().toUpperCase();
+      const regs = this.regimenesCompatibles;
+      const regActual = this.facturaForm.get('regimen_fiscal')?.value;
+      if (rfcClean === 'XAXX010101000') {
+        this.facturaForm.patchValue({ regimen_fiscal: '616' }, { emitEvent: false });
+      } else if (regs.length > 0 && !regs.some(r => r.codigo === regActual)) {
+        const defaultReg = rfcClean.length === 12 ? '601' : '612';
+        this.facturaForm.patchValue({ regimen_fiscal: defaultReg }, { emitEvent: false });
+      }
+      this.sincronizarUsoCfdiConRegimen();
     });
   }
 
@@ -241,14 +304,19 @@ export class FacturacionPage implements OnInit {
         if (res.exito && res.datos) {
           const { cliente, conceptos } = res.datos;
           if (cliente) {
+            const rfcClean = String(cliente.rfc || 'XAXX010101000').trim().toUpperCase();
+            const defaultRegimen = rfcClean === 'XAXX010101000'
+              ? '616'
+              : (rfcClean.length === 12 ? '601' : '612');
             this.facturaForm.patchValue({
-              rfc: cliente.rfc || 'XAXX010101000',
-              razon_social: cliente.nombre || 'PUBLICO EN GENERAL',
+              rfc: rfcClean,
+              razon_social: String(cliente.nombre || 'PUBLICO EN GENERAL').trim().toUpperCase(),
               cp: cliente.cp || '20000',
               email: cliente.email || '',
               domicilio: cliente.domicilio || '',
-              regimen_fiscal: cliente.regimen_fiscal || (cliente.rfc === 'XAXX010101000' ? '616' : '601')
+              regimen_fiscal: cliente.regimen_fiscal || defaultRegimen
             });
+            this.sincronizarUsoCfdiConRegimen();
           }
           this.conceptos = conceptos || [];
           this.recalcularTotales();
@@ -271,7 +339,7 @@ export class FacturacionPage implements OnInit {
       cantidad: 1,
       valorUnitario: 431.03, // Subtotal con IVA de $500 aprox
       precioPublico: 500.00,
-      claveProdServ: '82121500',
+      claveProdServ: '42142901',
       claveUnidad: 'H87',
       descuento: 0,
       objImp: '02'
@@ -339,8 +407,8 @@ export class FacturacionPage implements OnInit {
       forma_pago: formVals.forma_pago,
       serie: formVals.serie,
       cliente_custom: {
-        nombre: formVals.razon_social.trim(),
-        razon_social: formVals.razon_social.trim(),
+        nombre: formVals.razon_social.trim().toUpperCase(),
+        razon_social: formVals.razon_social.trim().toUpperCase(),
         rfc: formVals.rfc.toUpperCase().trim(),
         cp: formVals.cp,
         email: formVals.email,
@@ -373,7 +441,8 @@ export class FacturacionPage implements OnInit {
       error: (err) => {
         this.cargandoTimbrado = false;
         console.error('Error al timbrar:', err);
-        alert(`Error al procesar la factura: ${err.error?.mensaje || err.message}`);
+        const detalle = err.error?.detalle ? `\n${err.error.detalle}` : '';
+        alert(`Error al procesar la factura: ${err.error?.mensaje || err.message}${detalle}`);
         this.cdr.detectChanges();
       }
     });

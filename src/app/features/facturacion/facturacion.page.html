@@ -244,7 +244,7 @@
                 <div class="form-group-item">
                   <ion-label position="stacked">Régimen Fiscal Receptor *</ion-label>
                   <ion-select formControlName="regimen_fiscal" interface="popover">
-                    @for (reg of regimenesFiscales; track reg.codigo) {
+                    @for (reg of regimenesCompatibles; track reg.codigo) {
                       <ion-select-option [value]="reg.codigo">{{ reg.descripcion }}</ion-select-option>
                     }
                   </ion-select>
@@ -285,7 +285,7 @@
                     <div class="form-group-item">
                       <ion-label position="stacked">Uso de CFDI *</ion-label>
                       <ion-select formControlName="uso_cfdi" interface="popover">
-                        @for (u of usosCFDI; track u.codigo) {
+                        @for (u of usosCFDICompatibles; track u.codigo) {
                           <ion-select-option [value]="u.codigo">{{ u.descripcion }}</ion-select-option>
                         }
                       </ion-select>
