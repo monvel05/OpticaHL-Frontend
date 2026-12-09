@@ -1,7 +1,7 @@
 import { provideZoneChangeDetection } from "@angular/core";
 import 'zone.js';  // Included with Angular CLI.
 import { bootstrapApplication } from '@angular/platform-browser';
-import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
+import { RouteReuseStrategy, provideRouter } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
@@ -14,7 +14,7 @@ bootstrapApplication(AppComponent, {
   providers: [
     provideZoneChangeDetection(),{ provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
-    provideRouter(routes, withPreloading(PreloadAllModules)),
+    provideRouter(routes),
     
     // 🚀 Registro global del interceptor de tokens
     provideHttpClient(withXhr(), 

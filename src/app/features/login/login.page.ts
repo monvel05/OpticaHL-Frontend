@@ -98,28 +98,6 @@ export class LoginPage implements OnInit {
           
           let rolesUsuario = usuarioData?.roles || usuarioData?.rol || usuarioData?.role || usuarioData?.id_rol || res?.roles || [];
 
-          if ((!rolesUsuario || rolesUsuario.length === 0) && 
-              (credentials.usuario === 'admin_mon' || credentials.usuario === 'admin_mon')) {
-            rolesUsuario = ['ADMINISTRADOR'];
-            usuarioData.roles = ['ADMINISTRADOR'];
-            usuarioData.rol = 'ADMINISTRADOR';
-          }
-
-          if ((!rolesUsuario || rolesUsuario.length === 0) && 
-              (credentials.usuario === 'juan_mostrador' || credentials.usuario === 'juan_mostrador')) {
-            rolesUsuario = ['MOSTRADOR'];
-            usuarioData.roles = ['MOSTRADOR'];
-            usuarioData.rol = 'MOSTRADOR';
-          }
-
-          if ((!rolesUsuario || rolesUsuario.length === 0 || rolesUsuario === 2) && 
-              (credentials.usuario === 'amendoza' || credentials.usuario === 'amendoza')) {
-            rolesUsuario = ['OPTOMETRISTA'];
-            usuarioData.roles = ['OPTOMETRISTA'];
-            usuarioData.id_rol = 2;
-            usuarioData.rol = 'OPTOMETRISTA';
-          }
-
           if (usuarioData.roles && Array.isArray(usuarioData.roles)) {
             usuarioData.roles = usuarioData.roles.map((r: any) => String(r).toUpperCase().includes('CAJE') ? 'CAJA' : r);
           }

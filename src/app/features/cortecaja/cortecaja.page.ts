@@ -6,7 +6,7 @@ import {
   IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, 
   IonIcon, IonContent, IonCard, IonCardHeader, IonCardTitle, 
   IonCardContent, IonRow, IonCol, IonList, IonItem, IonLabel, IonBackButton, IonMenuButton,
-  AlertController
+  AlertController, ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { 
@@ -14,6 +14,7 @@ import {
   removeCircleOutline, checkmarkCircleOutline, arrowBackOutline 
 } from 'ionicons/icons';
 import { CajaService } from '../../core/services/caja.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
 @Component({
@@ -48,7 +49,9 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
 })
 export class CortecajaPage implements OnInit {
   private cajaService = inject(CajaService);
+  private authService = inject(AuthService);
   private alertCtrl = inject(AlertController);
+  private toastCtrl = inject(ToastController);
   private cdr = inject(ChangeDetectorRef);
 
   datosCorte: any = null;
@@ -106,14 +109,14 @@ export class CortecajaPage implements OnInit {
           text: 'Registrar',
           handler: (data) => {
             if (!data.concepto || !data.monto || Number(data.monto) <= 0) {
-              alert('Por favor ingrese un concepto y un monto válido.');
+              this.mostrarToast('Por favor ingrese un concepto y un monto válido.', 'warning');
               return false;
             }
 
             const gastoPayload = {
               folio_orden: null,
               id_gasto: 1,
-              id_sucursal: 'HL01',
+              id_sucursal: this.authService.obtenerSucursalActual() || 'HL01',
               tipo_movimiento: 'EGRESO',
               metodo_pago: 'EFECTIVO',
               monto: Number(data.monto),
@@ -126,7 +129,7 @@ export class CortecajaPage implements OnInit {
               },
               error: (err: any) => {
                 console.error('Error al registrar gasto:', err);
-                alert(`Error: ${err.error?.mensaje || 'No se pudo registrar la salida.'}`);
+                this.mostrarToast(`Error: ${err.error?.mensaje || 'No se pudo registrar la salida.'}`, 'danger');
               }
             });
             return true;
@@ -154,6 +157,16 @@ export class CortecajaPage implements OnInit {
     });
 
     await alertConfirmacion.present();
+  }
+
+  private async mostrarToast(message: string, color: 'success' | 'warning' | 'danger' = 'danger') {
+    const toast = await this.toastCtrl.create({
+      message,
+      duration: 3000,
+      color,
+      position: 'bottom'
+    });
+    await toast.present();
   }
 
   private ejecutarImpresionCorte() {
@@ -205,7 +218,7 @@ export class CortecajaPage implements OnInit {
       error: (err: any) => {
         if (ventanaPDF) ventanaPDF.close();
         console.error('Error generando PDF de corte:', err);
-        alert('Error al descargar el PDF del corte de caja.');
+        this.mostrarToast('Error al descargar el PDF del corte de caja.', 'danger');
       }
     });
   }
