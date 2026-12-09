@@ -40,9 +40,14 @@ export class AuthService {
 
   // 3. CACHÉ EN MEMORIA (Para acceso síncrono ultra-rápido en Interceptors)
   private currentToken: string | null = null;
+  private initPromise: Promise<void>;
 
   constructor() {
-    this.checkToken();
+    this.initPromise = this.checkToken();
+  }
+
+  public ensureInitialized(): Promise<void> {
+    return this.initPromise;
   }
 
   // =====================
@@ -56,17 +61,12 @@ export class AuthService {
           
           let usuarioLogueado = response.operador || response.usuario || response.user || response.datos || {};
           
-          // BYPASS: Inyección de rol si es admin_mon o si viene sin roles
-          if ((!usuarioLogueado.roles || usuarioLogueado.roles.length === 0) && 
-              (credenciales?.usuario === 'admin_mon' || credenciales?.usuario_login === 'admin_mon' || usuarioLogueado?.usuario_login === 'admin_mon')) {
-            usuarioLogueado.roles = ['ADMINISTRADOR'];
-          } else if (!usuarioLogueado.roles || usuarioLogueado.roles.length === 0) {
-            usuarioLogueado.roles = ['MOSTRADOR'];
-          }
-          
           // Formatear a array si viene como string
           if (typeof usuarioLogueado.roles === 'string') {
-            usuarioLogueado.roles = [usuarioLogueado.roles];
+            usuarioLogueado.roles = usuarioLogueado.roles.split(',').map((r: string) => r.trim()).filter(Boolean);
+          }
+          if (!Array.isArray(usuarioLogueado.roles)) {
+            usuarioLogueado.roles = [];
           }
 
           // Normalizar propiedades de nombre y usuario
@@ -91,15 +91,18 @@ export class AuthService {
     );
   }
 
-  async logout(): Promise<void> {
+  async logout(redirect: boolean = true): Promise<void> {
     this.currentToken = null; // Limpiar memoria
-    await Preferences.clear(); // Limpiar persistencia
+    await Preferences.remove({ key: 'auth_token' });
+    await Preferences.remove({ key: 'usuario' });
     try { localStorage.removeItem('auth_token'); localStorage.removeItem('usuario'); } catch (_) {}
     
     this.currentUserSubject.next(null);
     this.authState.next(false);
     
-    this.router.navigate(['/login']);
+    if (redirect) {
+      this.router.navigate(['/auth/login']);
+    }
   }
 
   // =====================
@@ -123,11 +126,11 @@ export class AuthService {
         this.currentUserSubject.next(parsedUsuario);
         this.authState.next(true);
       } else {
-        await this.logout();
+        await this.logout(false);
       }
     } catch (e) {
       console.warn('Error al restaurar sesión. Limpiando credenciales...', e);
-      await this.logout();
+      await this.logout(false);
     }
   }
 
@@ -189,6 +192,11 @@ export class AuthService {
    */
   obtenerSucursalActual(): number | null {
     return this.currentUserSubject.value?.id_sucursal || null;
+  }
+
+  obtenerNombreUsuarioActual(): string {
+    const u = this.currentUserSubject.value;
+    return u?.nombre_completo || u?.nombre || u?.usuario_login || u?.usuario || 'Operador';
   }
 
   /**

@@ -1,4 +1,5 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, OnInit, DestroyRef, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { 
@@ -73,6 +74,7 @@ export class CrritoPage implements OnInit {
   private ordenService = inject(OrdenService);
   private descuentoService = inject(DescuentoService);
   private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
 
   articulos: any[] = [];
   carrito: any[] = [];
@@ -104,7 +106,9 @@ export class CrritoPage implements OnInit {
     this.cargarPromocionesVigentes();
 
     // Escuchamos el stream reactivo del servicio de artículos
-    this.articulosService.getArticulosStream().subscribe({
+    this.articulosService.getArticulosStream()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (res: any[]) => {
         this.articulos = res.map((item: any) => {
           const precioOriginal = Number(item.precio_venta || item.precio || 0);

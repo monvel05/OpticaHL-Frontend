@@ -66,16 +66,16 @@ export class AppComponent implements OnInit, OnDestroy {
   // Catálogo maestro de todas las páginas del sistema y sus roles autorizados
   private allPages: AppPage[] = [
     { title: 'Mostrador', url: '/mostrador', icon: 'people-outline', roles: ['MOSTRADOR', 'ADMINISTRADOR'] },
-    { title: 'Refacción', url: '/refraccion', icon: 'document-text-outline', roles: ['MOSTRADOR', 'CAJA', 'ADMINISTRADOR'] },
-    { title: 'Caja', url: '/caja', icon: 'cash-outline', roles: ['CAJA', 'ADMINISTRADOR'] },
+    { title: 'Refacciones', url: '/refraccion', icon: 'document-text-outline', roles: ['ADMINISTRADOR', 'CONTADOR', 'CAJA', 'CAJER@', 'MOSTRADOR'] },
+    { title: 'Caja', url: '/caja', icon: 'cash-outline', roles: ['CAJA', 'CAJER@', 'ADMINISTRADOR'] },
     { title: 'Facturación', url: '/facturacion', icon: 'receipt-outline', roles: ['ADMINISTRADOR', 'CONTADOR', 'CAJA', 'CAJER@', 'MOSTRADOR'] },
-    { title: 'Corte de Caja', url: '/cortecaja', icon: 'document-text-outline', roles: ['CAJA', 'ADMINISTRADOR'] },
-    { title: 'Inventario', url: '/inventario', icon: 'cube-outline', roles: ['ADMINISTRADOR'] },
+    { title: 'Corte de Caja', url: '/cortecaja', icon: 'document-text-outline', roles: ['CAJA', 'CAJER@', 'ADMINISTRADOR'] },
+    { title: 'Inventario', url: '/inventario', icon: 'cube-outline', roles: ['ADMINISTRADOR', 'INVENTARIO'] },
     { title: 'Descuentos', url: '/descuento', icon: 'pricetag-outline', roles: ['ADMINISTRADOR'] },
     { title: 'Operadores', url: '/operadores', icon: 'people-outline', roles: ['ADMINISTRADOR'] },
     { title: 'Sucursales', url: '/sucursales', icon: 'business-outline', roles: ['ADMINISTRADOR', 'MOSTRADOR', 'CAJA', 'CAJER@', 'OPTOMETRISTA', 'INVENTARIO', 'CONTADOR'] },
     { title: 'Optometrista', url: '/optometrista', icon: 'eye-outline', roles: ['OPTOMETRISTA', 'ADMINISTRADOR'] },
-    { title: 'Dashboard', url: '/dashboard', icon: 'bar-chart-outline', roles: ['ADMINISTRADOR'] },
+    { title: 'Dashboard', url: '/dashboard', icon: 'bar-chart-outline', roles: ['ADMINISTRADOR', 'MOSTRADOR', 'CAJA', 'OPTOMETRISTA'] },
     { title: 'Proveedores', url: '/proveedores', icon: 'people-outline', roles: ['ADMINISTRADOR', 'INVENTARIO'] }
 
   ];

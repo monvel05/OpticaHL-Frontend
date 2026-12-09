@@ -94,17 +94,23 @@ export const routes: Routes = [
     redirectTo: 'dashboard',
     pathMatch: 'full'
   },
-    {
+  {
     path: 'proveedores',
-    loadComponent: () => import('./features/proveedores/proveedores.page').then( m => m.ProveedoresPage)
+    loadComponent: () => import('./features/proveedores/proveedores.page').then( m => m.ProveedoresPage),
+    canActivate: [roleGuard],
+    data: { expectedRoles: ['ADMINISTRADOR', 'INVENTARIO'] }
   },
   {
     path: 'compras',
-    loadComponent: () => import('./features/compras/compras.page').then( m => m.ComprasPage)
+    loadComponent: () => import('./features/compras/compras.page').then( m => m.ComprasPage),
+    canActivate: [roleGuard],
+    data: { expectedRoles: ['ADMINISTRADOR', 'INVENTARIO'] }
   },
   {
     path: 'vales-inventario',
-    loadComponent: () => import('./features/vales-inventario/vales-inventario.page').then( m => m.ValesInventarioPage)
+    loadComponent: () => import('./features/vales-inventario/vales-inventario.page').then( m => m.ValesInventarioPage),
+    canActivate: [roleGuard],
+    data: { expectedRoles: ['ADMINISTRADOR', 'INVENTARIO'] }
   },
   // ==========================================
   // RUTAS PRUEBAS O REDIRECCIONES

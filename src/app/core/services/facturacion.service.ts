@@ -100,7 +100,6 @@ export class FacturacionService {
    * Descarga el archivo XML de la factura autenticándose mediante la sesión activa
    */
   descargarXML(numFactura: string): void {
-    const token = localStorage.getItem('token') || '';
     this.http.get(`${this.apiUrl}/${numFactura}/xml`, { responseType: 'blob' }).subscribe({
       next: (blob) => {
         const fileUrl = URL.createObjectURL(blob);
@@ -110,9 +109,8 @@ export class FacturacionService {
         a.click();
         URL.revokeObjectURL(fileUrl);
       },
-      error: () => {
-        // Fallback por ventana con token en query
-        window.open(`${this.apiUrl}/${numFactura}/xml?token=${token}`, '_blank');
+      error: (err) => {
+        console.error('Error al descargar XML de factura:', err);
       }
     });
   }
@@ -121,15 +119,13 @@ export class FacturacionService {
    * Descarga/Abre el archivo PDF de la factura autenticándose mediante la sesión activa
    */
   descargarPDF(numFactura: string): void {
-    const token = localStorage.getItem('token') || '';
     this.http.get(`${this.apiUrl}/${numFactura}/pdf`, { responseType: 'blob' }).subscribe({
       next: (blob) => {
         const fileUrl = URL.createObjectURL(blob);
         window.open(fileUrl, '_blank');
       },
-      error: () => {
-        // Fallback por ventana con token en query
-        window.open(`${this.apiUrl}/${numFactura}/pdf?token=${token}`, '_blank');
+      error: (err) => {
+        console.error('Error al descargar PDF de factura:', err);
       }
     });
   }
