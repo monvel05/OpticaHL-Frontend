@@ -135,12 +135,42 @@ export class FacturacionPage implements OnInit {
   ];
 
   clavesProdServ = [
-    { codigo: '42142901', descripcion: '42142901 - Anteojos / Armazón' },
-    { codigo: '42142902', descripcion: '42142902 - Micas / Material' },
-    { codigo: '42142904', descripcion: '42142904 - Accesorios / Tornillos / Refacciones' },
-    { codigo: '42142900', descripcion: '42142900 - Servicios / Capas' },
-    { codigo: '42142913', descripcion: '42142913 - Lentes de Contacto' }
+    {
+      codigo: '42142901',
+      nombre: 'Anteojos / Armazón (Default)',
+      descripcion: '42142901 - Anteojos / Armazón',
+      cuandoUsar: 'Armazones oftálmicos, solares y lentes completos armados.'
+    },
+    {
+      codigo: '42142902',
+      nombre: 'Micas / Material óptico',
+      descripcion: '42142902 - Micas / Material óptico',
+      cuandoUsar: 'Micas monofocales, bifocales, progresivas o policarbonato por separado.'
+    },
+    {
+      codigo: '42142904',
+      nombre: 'Accesorios / Tornillos / Refacciones',
+      descripcion: '42142904 - Accesorios / Tornillos / Refacciones',
+      cuandoUsar: 'Estuches, microfibras, cordones, plaquetas, tornillos y refacciones de taller.'
+    },
+    {
+      codigo: '42142900',
+      nombre: 'Servicios / Capas / Tratamientos',
+      descripcion: '42142900 - Servicios / Capas / Tratamientos',
+      cuandoUsar: 'Tratamiento antirreflejante, fotocromático, filtro azul, biselado o reparación.'
+    },
+    {
+      codigo: '42142913',
+      nombre: 'Lentes de Contacto',
+      descripcion: '42142913 - Lentes de Contacto',
+      cuandoUsar: 'Lentes de contacto blandos, tóricos, cosméticos o soluciones específicas.'
+    }
   ];
+
+  getDescripcionClaveSat(codigo: string): string {
+    const found = this.clavesProdServ.find(c => c.codigo === codigo);
+    return found ? found.descripcion : codigo;
+  }
 
   clavesUnidad = [
     { codigo: 'H87', descripcion: 'H87 - Pieza' },
