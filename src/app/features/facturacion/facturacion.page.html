@@ -246,6 +246,36 @@
             </ion-card-content>
           </ion-card>
 
+          <!-- CARD: CATÁLOGO DE MOTIVOS DE CANCELACIÓN SAT -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-title><ion-icon name="close-circle-outline"></ion-icon> Catálogo de Motivos de Cancelación SAT (CFDI 4.0)</ion-card-title>
+              <ion-card-subtitle>Referencia oficial de claves para cancelación de facturas</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              <div class="table-responsive">
+                <table class="custom-table">
+                  <thead>
+                    <tr>
+                      <th>Clave</th>
+                      <th>Motivo oficial</th>
+                      <th>¿Requiere UUID de sustitución?</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of motivosCancelacionSat; track m.clave) {
+                      <tr>
+                        <td><strong>{{ m.clave }}</strong></td>
+                        <td>{{ m.motivo }}</td>
+                        <td>{{ m.requiereUuid }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </ion-card-content>
+          </ion-card>
+
         </ion-col>
 
         <!-- COLUMNA DERECHA: DATOS FISCALES RECEPTOR, PARÁMETROS CFDI & RESUMEN -->
@@ -635,10 +665,9 @@
         <div class="form-group-item">
           <ion-label position="stacked">Motivo de Cancelación (Catálogo SAT) *</ion-label>
           <ion-select [(ngModel)]="motivoCancelacion" interface="popover">
-            <ion-select-option value="01">01 - Comprobante emitido con errores con relación</ion-select-option>
-            <ion-select-option value="02">02 - Comprobante emitido con errores sin relación</ion-select-option>
-            <ion-select-option value="03">03 - No se llevó a cabo la operación</ion-select-option>
-            <ion-select-option value="04">04 - Operación nominativa relacionada en la factura global</ion-select-option>
+            @for (m of motivosCancelacionSat; track m.clave) {
+              <ion-select-option [value]="m.clave">{{ m.clave }} - {{ m.motivo }}</ion-select-option>
+            }
           </ion-select>
         </div>
 
