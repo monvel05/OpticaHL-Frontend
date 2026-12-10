@@ -172,6 +172,13 @@ export class FacturacionPage implements OnInit {
     return found ? found.descripcion : codigo;
   }
 
+  motivosCancelacionSat = [
+    { clave: '01', motivo: 'Comprobante emitido con errores con relación', requiereUuid: 'Sí (Obligatorio)' },
+    { clave: '02', motivo: 'Comprobante emitido con errores sin relación', requiereUuid: 'No' },
+    { clave: '03', motivo: 'No se llevó a cabo la operación', requiereUuid: 'No' },
+    { clave: '04', motivo: 'Operación nominativa relacionada en la factura global', requiereUuid: 'No' }
+  ];
+
   clavesUnidad = [
     { codigo: 'H87', descripcion: 'H87 - Pieza' },
     { codigo: 'E48', descripcion: 'E48 - Unidad de servicio' },
