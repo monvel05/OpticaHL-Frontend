@@ -185,13 +185,13 @@
                           <!-- CLAVE SAT -->
                           <td class="col-sat">
                             @if (permitirEdicionConceptos) {
-                              <select class="table-select" [(ngModel)]="c.claveProdServ">
+                              <select class="table-select" [(ngModel)]="c.claveProdServ" [title]="getDescripcionClaveSat(c.claveProdServ)">
                                 @for (sat of clavesProdServ; track sat.codigo) {
-                                  <option [value]="sat.codigo">{{ sat.codigo }}</option>
+                                  <option [value]="sat.codigo">{{ sat.descripcion }}</option>
                                 }
                               </select>
                             } @else {
-                              <ion-badge color="light">{{ c.claveProdServ }}</ion-badge>
+                              <ion-badge color="light" [title]="getDescripcionClaveSat(c.claveProdServ)">{{ getDescripcionClaveSat(c.claveProdServ) }}</ion-badge>
                             }
                           </td>
 
@@ -213,6 +213,36 @@
                 </div>
               }
 
+            </ion-card-content>
+          </ion-card>
+
+          <!-- CARD: GUÍA DE CLAVES SAT ÓPTICAS -->
+          <ion-card class="section-card">
+            <ion-card-header>
+              <ion-card-title><ion-icon name="document-text-outline"></ion-icon> Catálogo de Claves SAT Ópticas</ion-card-title>
+              <ion-card-subtitle>Referencia rápida de claveProdServ para la emisión de CFDI 4.0</ion-card-subtitle>
+            </ion-card-header>
+            <ion-card-content>
+              <div class="table-responsive">
+                <table class="custom-table">
+                  <thead>
+                    <tr>
+                      <th>Clave SAT</th>
+                      <th>Concepto</th>
+                      <th>Cuándo utilizarla</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (sat of clavesProdServ; track sat.codigo) {
+                      <tr>
+                        <td><strong>{{ sat.codigo }}</strong></td>
+                        <td>{{ sat.nombre }}</td>
+                        <td>{{ sat.cuandoUsar }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             </ion-card-content>
           </ion-card>
 
