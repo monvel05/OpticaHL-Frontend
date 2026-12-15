@@ -46,13 +46,6 @@ export class OrdenService {
    * enviando el operador detectado correctamente
    */
   descargarTicketPDF(folio: string): void {
-  // 🔍 DEBUGEAR EN CONSOLA:
-  console.log('--- DEBUG LOCALSTORAGE ---');
-  console.log('usuario:', localStorage.getItem('usuario'));
-  console.log('user:', localStorage.getItem('user'));
-  console.log('token/jwt:', localStorage.getItem('token'));
-  console.log('---------------------------');
-
   const userStorage = localStorage.getItem('usuario') || localStorage.getItem('user') || '{}';
   let usuarioData: any = {};
 

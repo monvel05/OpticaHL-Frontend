@@ -25,6 +25,9 @@ jobs:
       - name: Instalar dependencias del proyecto
         run: npm install
 
+      - name: Auditoría de dependencias de producción (OWASP / npm audit)
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Compilar aplicación Ionic Angular Standalone
         run: npm run build
 

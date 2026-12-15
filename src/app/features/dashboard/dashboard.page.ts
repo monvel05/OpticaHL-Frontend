@@ -25,7 +25,7 @@ import {
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import writeXlsxFile, { type Row, type Sheet, type FileContent } from 'write-excel-file/browser';
 
 import {
   DashboardService,
@@ -433,65 +433,90 @@ export class DashboardPage implements OnInit {
     return this.reporteDescuentos.reduce((sum, item) => sum + (Number(item.descuento) || 0), 0);
   }
 
-  // EXPORTAR A EXCEL (.xlsx)
-  public exportarReporteExcel() {
-    const wb = XLSX.utils.book_new();
+  // EXPORTAR A EXCEL (.xlsx) mediante write-excel-file (reemplazo seguro de xlsx)
+  public async exportarReporteExcel() {
+    const buildRows = (headers: string[], items: (string | number | Date)[][]): Row[] => [
+      headers.map(h => ({ value: h, fontWeight: 'bold' as const })),
+      ...items.map(row =>
+        row.map(val => ({
+          value: val instanceof Date ? val.toISOString().split('T')[0] : (val ?? '')
+        }))
+      )
+    ];
+
+    const sheets: Sheet<FileContent>[] = [];
 
     // Hoja 1: Resumen General
-    const resumenData = [
-      { Indicador: 'Ingresos Reales', Valor: `$${this.metricasFinancieras?.ingresoReal || 0}` },
-      { Indicador: 'Ganancia Neta', Valor: `$${this.metricasFinancieras?.gananciaNeta || 0}` },
-      { Indicador: 'Transacciones Totales', Valor: this.totalTransaccionesGral },
-      { Indicador: 'Stock en Riesgo', Valor: `$${this.capitalEstancadoTotal}` },
-      { Indicador: 'Periodo Filtro', Valor: `${this.filtros.rangoTiempo} (${this.filtros.fechaInicio || 'Inicio'} a ${this.filtros.fechaFin || 'Fin'})` }
-    ];
-    const wsResumen = XLSX.utils.json_to_sheet(resumenData);
-    XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen Ejecutivo');
+    sheets.push({
+      sheet: 'Resumen Ejecutivo',
+      data: buildRows(
+        ['Indicador', 'Valor'],
+        [
+          ['Ingresos Reales', `$${this.metricasFinancieras?.ingresoReal || 0}`],
+          ['Ganancia Neta', `$${this.metricasFinancieras?.gananciaNeta || 0}`],
+          ['Transacciones Totales', this.totalTransaccionesGral],
+          ['Stock en Riesgo', `$${this.capitalEstancadoTotal}`],
+          ['Periodo Filtro', `${this.filtros.rangoTiempo} (${this.filtros.fechaInicio || 'Inicio'} a ${this.filtros.fechaFin || 'Fin'})`]
+        ]
+      )
+    });
 
     // Hoja 2: Ventas Detalladas
     if (this.reporteVentas.length > 0) {
-      const ventasFormat = this.reporteVentas.map(v => ({
-        Folio: v.folio,
-        Fecha: v.fecha_emision,
-        Cliente: v.cliente,
-        Estatus: v.estatus,
-        'Total Orden ($)': v.total_orden,
-        'Total Pagado ($)': v.total_pagado
-      }));
-      const wsVentas = XLSX.utils.json_to_sheet(ventasFormat);
-      XLSX.utils.book_append_sheet(wb, wsVentas, 'Reporte Ventas');
+      sheets.push({
+        sheet: 'Reporte Ventas',
+        data: buildRows(
+          ['Folio', 'Fecha', 'Cliente', 'Estatus', 'Total Orden ($)', 'Total Pagado ($)'],
+          this.reporteVentas.map(v => [
+            v.folio || '',
+            v.fecha_emision || '',
+            v.cliente || '',
+            v.estatus || '',
+            Number(v.total_orden) || 0,
+            Number(v.total_pagado) || 0
+          ])
+        )
+      });
     }
 
     // Hoja 3: Descuentos
     if (this.reporteDescuentos.length > 0) {
-      const descuentosFormat = this.reporteDescuentos.map(d => ({
-        Folio: d.folio_orden || d.num_factura || 'N/A',
-        Fecha: d.fecha,
-        Cliente: d.cliente,
-        'Subtotal ($)': d.subtotal,
-        'Descuento ($)': d.descuento,
-        'Total ($)': d.total
-      }));
-      const wsDescuentos = XLSX.utils.json_to_sheet(descuentosFormat);
-      XLSX.utils.book_append_sheet(wb, wsDescuentos, 'Descuentos Aplicados');
+      sheets.push({
+        sheet: 'Descuentos Aplicados',
+        data: buildRows(
+          ['Folio', 'Fecha', 'Cliente', 'Subtotal ($)', 'Descuento ($)', 'Total ($)'],
+          this.reporteDescuentos.map(d => [
+            d.folio_orden || d.num_factura || 'N/A',
+            d.fecha || '',
+            d.cliente || '',
+            Number(d.subtotal) || 0,
+            Number(d.descuento) || 0,
+            Number(d.total) || 0
+          ])
+        )
+      });
     }
 
     // Hoja 4: Top Productos
     if (this.topProductos.length > 0) {
-      const topFormat = this.topProductos.map(p => ({
-        Código: p.codigo,
-        Nombre: p.nombre,
-        Categoría: p.categoria,
-        'Unidades Vendidas': p.unidadesVendidas,
-        'Total Ventas ($)': p.totalVentas,
-        Stock: p.stockActual
-      }));
-      const wsTop = XLSX.utils.json_to_sheet(topFormat);
-      XLSX.utils.book_append_sheet(wb, wsTop, 'Top Productos');
+      sheets.push({
+        sheet: 'Top Productos',
+        data: buildRows(
+          ['Código', 'Nombre', 'Categoría', 'Unidades Vendidas', 'Total Ventas ($)', 'Stock'],
+          this.topProductos.map(p => [
+            p.codigo || '',
+            p.nombre || '',
+            p.categoria || '',
+            Number(p.unidadesVendidas) || 0,
+            Number(p.totalVentas) || 0,
+            Number(p.stockActual) || 0
+          ])
+        )
+      });
     }
 
     const fileName = `Informe_Dashboard_OpticaHL_${new Date().toISOString().split('T')[0]}.xlsx`;
-    XLSX.writeFile(wb, fileName);
+    await writeXlsxFile(sheets).toFile(fileName);
   }
 
   // EXPORTAR A PDF (.pdf con Tablas y Gráficas)
