@@ -3,20 +3,48 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
-  IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon,
-  IonContent, IonItem, IonInput, IonCard, IonCardHeader, IonCardTitle,
-  IonCardContent, IonList, IonLabel, IonNote, ModalController, IonMenuButton, AlertController, IonSegment, IonSegmentButton } from '@ionic/angular/standalone';
+  IonHeader,
+  IonToolbar,
+  IonTitle,
+  IonButtons,
+  IonButton,
+  IonIcon,
+  IonContent,
+  IonItem,
+  IonInput,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardContent,
+  IonList,
+  IonLabel,
+  IonNote,
+  ModalController,
+  IonMenuButton,
+  AlertController
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  searchOutline, cashOutline, cardOutline, receiptOutline,
-  checkmarkCircleOutline, analyticsOutline, logOutOutline, documentTextOutline, timeOutline,
-  arrowBackOutline, flashOutline, closeOutline, removeCircleOutline, addCircleOutline, trashOutline, swapHorizontalOutline } from 'ionicons/icons';
+  searchOutline,
+  cashOutline,
+  cardOutline,
+  receiptOutline,
+  checkmarkCircleOutline,
+  analyticsOutline,
+  logOutOutline,
+  documentTextOutline,
+  timeOutline,
+  arrowBackOutline,
+  flashOutline,
+  closeOutline,
+  removeCircleOutline,
+  addCircleOutline,
+  trashOutline,
+  swapHorizontalOutline
+} from 'ionicons/icons';
 import { AuthService } from 'src/app/core/services/auth.service';
-
-// SERVICIOS REALES
 import { OrdenService } from '../../core/services/orden.service';
 import { CajaService } from '../../core/services/caja.service';
-
 import { ModalPagoComponent } from '../../shared/components/modal-pago/modal-pago.component';
 import { ModalCobroRapidoComponent } from '../../shared/components/modalcobrorapido/modalcobrorapido.component';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
@@ -27,8 +55,8 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
   styleUrls: ['./caja.page.scss'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ 
-    BotonSoporteComponent, 
+  imports: [
+    BotonSoporteComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -67,7 +95,24 @@ export class CajaPage implements OnInit {
   esLiquidada: boolean = false;
 
   constructor() {
-    addIcons({closeOutline,searchOutline,removeCircleOutline,addCircleOutline,trashOutline,cashOutline,cardOutline,swapHorizontalOutline,checkmarkCircleOutline,analyticsOutline,logOutOutline,receiptOutline,documentTextOutline,timeOutline,arrowBackOutline,flashOutline});
+    addIcons({
+      closeOutline,
+      searchOutline,
+      removeCircleOutline,
+      addCircleOutline,
+      trashOutline,
+      cashOutline,
+      cardOutline,
+      swapHorizontalOutline,
+      checkmarkCircleOutline,
+      analyticsOutline,
+      logOutOutline,
+      receiptOutline,
+      documentTextOutline,
+      timeOutline,
+      arrowBackOutline,
+      flashOutline
+    });
   }
 
   ngOnInit() {
@@ -79,7 +124,8 @@ export class CajaPage implements OnInit {
   }
 
   /**
-   * Carga y ordena las últimas órdenes registrándolas de la más reciente a la más antigua
+   * Carga las órdenes comerciales recientes (excluyendo folios clínicos `RX-`)
+   * y las ordena cronológicamente de la más reciente a la más antigua.
    */
   cargarUltimasOrdenes() {
     this.ordenService.obtenerOrdenes().subscribe({
@@ -87,7 +133,10 @@ export class CajaPage implements OnInit {
         const lista: any[] = res?.datos || res || [];
 
         if (Array.isArray(lista)) {
-          const soloOrdenes = lista.filter((ord: any) => !String(ord.folio_orden || ord.folio || '').toUpperCase().startsWith('RX-'));
+          const soloOrdenes = lista.filter(
+            (ord: any) => !String(ord.folio_orden || ord.folio || '').toUpperCase().startsWith('RX-')
+          );
+
           const listaOrdenada = [...soloOrdenes].sort((a, b) => {
             const fechaA = new Date(a.fecha_emision || a.fecha_creacion || a.created_at || 0).getTime();
             const fechaB = new Date(b.fecha_emision || b.fecha_creacion || b.created_at || 0).getTime();
@@ -107,7 +156,7 @@ export class CajaPage implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err: any) => {
-        console.error('Error al cargar órdenes recientes:', err);
+        console.error('[Caja] Error al cargar órdenes recientes:', err);
       }
     });
   }
@@ -118,7 +167,8 @@ export class CajaPage implements OnInit {
   }
 
   /**
-   * Realiza la búsqueda de orden por folio o por nombre de cliente/paciente
+   * Busca una orden por folio exacto; si no existe coincidencia directa,
+   * ejecuta una búsqueda secundaria por nombre de paciente o coincidencia parcial.
    */
   buscarOrden() {
     const termino = this.folioBusqueda.value;
@@ -147,6 +197,12 @@ export class CajaPage implements OnInit {
     });
   }
 
+  /**
+   * Normaliza totales, anticipos acumulados y saldo pendiente de la orden seleccionada
+   * para determinar si admite abonos adicionales o ya está liquidada.
+   *
+   * @param datos - Registro de orden devuelto por el backend.
+   */
   private procesarOrdenSeleccionada(datos: any) {
     const total = Number(datos.total || datos.total_general || 0);
     const anticipo = Number(datos.anticipo ?? datos.monto_abonado ?? datos.total_pagado ?? 0);
@@ -154,18 +210,24 @@ export class CajaPage implements OnInit {
 
     this.ordenSeleccionada = {
       ...datos,
-      total: total,
-      anticipo: anticipo,
+      total,
+      anticipo,
       saldo: saldoCalculado
     };
 
-    this.esLiquidada = (datos.estatus === 'PAGADO' || datos.estatus === 'LIQUIDADO' || saldoCalculado <= 0);
+    this.esLiquidada = datos.estatus === 'PAGADO' || datos.estatus === 'LIQUIDADO' || saldoCalculado <= 0;
 
     if (this.esLiquidada) {
       window.alert('Aviso: Esta orden ya se encuentra liquidada completamente.');
     }
   }
 
+  /**
+   * Realiza una búsqueda de respaldo sobre el listado de órdenes cuando el texto ingresado
+   * corresponde al nombre del cliente o a un fragmento del folio.
+   *
+   * @param termino - Texto de búsqueda ingresado por el cajero.
+   */
   private buscarPorNombreOTexto(termino: string) {
     const terminoLower = termino.toLowerCase();
 
@@ -176,10 +238,10 @@ export class CajaPage implements OnInit {
         const coincidencia = lista
           .filter((ord: any) => !String(ord.folio_orden || ord.folio || '').toUpperCase().startsWith('RX-'))
           .find((ord: any) => {
-          const nombre = String(ord.paciente || ord.paciente_nombre || ord.cliente || '').toLowerCase();
-          const folio = String(ord.folio_orden || ord.folio || '').toLowerCase();
-          return nombre.includes(terminoLower) || folio.includes(terminoLower);
-        });
+            const nombre = String(ord.paciente || ord.paciente_nombre || ord.cliente || '').toLowerCase();
+            const folio = String(ord.folio_orden || ord.folio || '').toLowerCase();
+            return nombre.includes(terminoLower) || folio.includes(terminoLower);
+          });
 
         if (coincidencia) {
           const folioCoincidente = coincidencia.folio_orden || coincidencia.folio;
@@ -194,19 +256,23 @@ export class CajaPage implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err: any) => {
-        console.error('❌ Error en búsqueda secundaria:', err);
+        console.error('[Caja] Error en búsqueda secundaria:', err);
         window.alert('No se encontró la orden o hubo un problema de conexión.');
         this.limpiarPantalla();
       }
     });
   }
 
+  /**
+   * Abre el modal de cobro para la orden activa, registra el movimiento de ingreso en caja
+   * y presenta las opciones de comprobante (WhatsApp o PDF).
+   */
   async registrarPago() {
     if (!this.ordenSeleccionada || this.esLiquidada) return;
 
     const totalGeneral = Number(this.ordenSeleccionada.total || 0);
     const anticipoAcumulado = Number(this.ordenSeleccionada.anticipo || 0);
-    const saldoCalculado = Number(this.ordenSeleccionada.saldo ?? (totalGeneral - anticipoAcumulado));
+    const saldoCalculado = Number(this.ordenSeleccionada.saldo ?? totalGeneral - anticipoAcumulado);
 
     const modalPago = await this.modalCtrl.create({
       component: ModalPagoComponent,
@@ -218,11 +284,11 @@ export class CajaPage implements OnInit {
     });
 
     await modalPago.present();
-
     const { data: pagoConfirmado, role } = await modalPago.onDidDismiss();
 
     if (role === 'confirm' && pagoConfirmado) {
-      const folioOrdenPago = this.ordenSeleccionada.folio_orden || this.ordenSeleccionada.folio || this.folioBusqueda.value;
+      const folioOrdenPago =
+        this.ordenSeleccionada.folio_orden || this.ordenSeleccionada.folio || this.folioBusqueda.value;
       const montoAbono = Number(pagoConfirmado.montoAbonado);
       const nuevoSaldo = Math.max(0, saldoCalculado - montoAbono);
 
@@ -249,7 +315,7 @@ export class CajaPage implements OnInit {
           this.cargarUltimasOrdenes();
         },
         error: (err: any) => {
-          console.error('❌ Error al registrar dinero en caja:', err);
+          console.error('[Caja] Error al registrar movimiento en caja:', err);
           window.alert(err.error?.mensaje || 'Error al procesar el pago en el servidor.');
         }
       });
@@ -266,17 +332,19 @@ export class CajaPage implements OnInit {
       subHeader: `Folio: ${folio}`,
       message: tieneContactos
         ? 'Elige cómo deseas enviar o entregar el comprobante al cliente:'
-        : '⚠️ Aviso: El cliente no tiene ningún medio de contacto (teléfono celular o correo) registrado.',
+        : 'Aviso: El cliente no tiene ningún medio de contacto (teléfono celular o correo) registrado.',
       buttons: [
         {
-          text: '📱 Enviar por WhatsApp',
+          text: 'Enviar por WhatsApp',
           handler: () => {
             if (!celular || !celular.trim()) {
-              this.alertCtrl.create({
-                header: '⚠️ Sin teléfono registrado',
-                message: 'El cliente no tiene registrado ningún número de teléfono celular para WhatsApp.',
-                buttons: ['Entendido']
-              }).then(a => a.present());
+              this.alertCtrl
+                .create({
+                  header: 'Sin teléfono registrado',
+                  message: 'El cliente no tiene registrado ningún número de teléfono celular para WhatsApp.',
+                  buttons: ['Entendido']
+                })
+                .then((a) => a.present());
               return false;
             }
             this.enviarWhatsAppTicket(folio, orden);
@@ -284,7 +352,7 @@ export class CajaPage implements OnInit {
           }
         },
         {
-          text: '🖨️ Descargar / Imprimir PDF',
+          text: 'Descargar / Imprimir PDF',
           handler: () => {
             this.imprimirTicket(folio);
             return true;
@@ -303,13 +371,13 @@ export class CajaPage implements OnInit {
   enviarWhatsAppTicket(folio: string, orden: any) {
     const rawTel = orden?.celular || orden?.telefono;
     if (!rawTel) {
-      window.alert('⚠️ El cliente no tiene registrado ningún medio de contacto telefónico.');
+      window.alert('El cliente no tiene registrado ningún medio de contacto telefónico.');
       return;
     }
 
     const numLimpio = String(rawTel).replace(/\D/g, '');
     if (!numLimpio) {
-      window.alert('⚠️ El número de teléfono registrado no es válido.');
+      window.alert('El número de teléfono registrado no es válido.');
       return;
     }
 
@@ -318,100 +386,113 @@ export class CajaPage implements OnInit {
     const total = Number(orden?.total || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
     const saldo = Number(orden?.saldo || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
 
-    const mensaje = `¡Hola ${nombreCliente}! 👓\n\n` +
+    const mensaje =
+      `¡Hola ${nombreCliente}!\n\n` +
       `Gracias por tu pago en *Óptica HL*.\n` +
-      `📄 *Comprobante / Orden:* ${folio}\n` +
-      `💰 *Total:* $${total}\n` +
-      `💳 *Saldo Restante:* $${saldo}\n\n` +
+      `*Comprobante / Orden:* ${folio}\n` +
+      `*Total:* $${total}\n` +
+      `*Saldo Restante:* $${saldo}\n\n` +
       `¡Quedamos a tus órdenes!`;
 
     const url = `https://api.whatsapp.com/send?phone=${numFinal}&text=${encodeURIComponent(mensaje)}`;
     window.open(url, '_blank');
   }
 
-/**
- * Abre el Modal de Cobro Rápido / Mostrador
- */
-async cobroRapido() {
-  const modal = await this.modalCtrl.create({
-    component: ModalCobroRapidoComponent
-  });
-
-  await modal.present();
-
-  const { data, role } = await modal.onDidDismiss();
-
-  if (role === 'confirm' && data) {
-    // 🔍 1. IMPRIMIR TODAS LAS CLAVES DE LOCALSTORAGE
-    console.log('🔑 TODAS LAS CLAVES EN LOCALSTORAGE:', Object.keys(localStorage));
-
-    // Buscar los datos del usuario en cualquier clave existente
+  /**
+   * Resuelve el identificador y nombre del operador autenticado consultando el estado
+   * de sesión en memoria y, como respaldo, los perfiles persistidos en `localStorage`.
+   *
+   * @returns Identificador y nombre legible del cajero en turno.
+   */
+  private obtenerOperadorSesion(): { idOperador: number; nombreOperador: string } {
     let usuarioSesion: any = {};
+
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key) {
-        try {
-          const val = JSON.parse(localStorage.getItem(key) || '');
-          if (val && (val.nombre || val.nombre_completo || val.name || val.token || val.id_operador || val.id)) {
-            usuarioSesion = val;
-            console.log(`✅ USUARIO ENCONTRADO EN LA CLAVE: "${key}"`, usuarioSesion);
-            break;
-          }
-        } catch (e) {
-          // Ignorar valores que no sean JSON válidos
+      if (!key) continue;
+      try {
+        const val = JSON.parse(localStorage.getItem(key) || '');
+        if (val && (val.nombre || val.nombre_completo || val.name || val.id_operador || val.id)) {
+          usuarioSesion = val;
+          break;
         }
+      } catch {
+        // Ignorar claves cuyo contenido no sea JSON válido
       }
     }
 
-    // Extraer el nombre detectado
-    const nombreOperador = 
-      usuarioSesion.nombre || 
-      usuarioSesion.nombre_completo || 
-      usuarioSesion.name || 
-      usuarioSesion.usuario || 
-      usuarioSesion.username || 
+    const nombreOperador =
+      usuarioSesion.nombre ||
+      usuarioSesion.nombre_completo ||
+      usuarioSesion.name ||
+      usuarioSesion.usuario ||
+      usuarioSesion.username ||
+      this.authService.obtenerNombreUsuarioActual() ||
       'Cajero';
 
-    const movimiento = {
-      id_sucursal: 'HL01',
-      id_operador: usuarioSesion.id_operador || usuarioSesion.id || 1,
-      folio_orden: null,
-      tipo_movimiento: 'INGRESO',
-      metodo_pago: data.metodo_pago || data.metodoPago, 
-      monto: data.monto,
-      concepto: data.concepto,
-      items: data.items
+    return {
+      idOperador: usuarioSesion.id_operador || usuarioSesion.id || 1,
+      nombreOperador
     };
-
-    this.cajaService.registrarMovimiento(movimiento).subscribe({
-      next: () => {
-        let mensajeExito = '¡Venta rápida registrada con éxito y stock actualizado!';
-        const metodoUsado = data.metodo_pago || data.metodoPago;
-        
-        if (metodoUsado === 'EFECTIVO' && data.cambio > 0) {
-          mensajeExito += `\n\n💰 CAMBIO A ENTREGAR: $${data.cambio.toFixed(2)}`;
-        }
-        window.alert(mensajeExito);
-
-        // 🖨️ Descargar e Imprimir Ticket PDF
-        this.cajaService.descargarTicketVentaExpresPDF(data.concepto, data.monto, metodoUsado, nombreOperador).subscribe({
-          next: (blob: Blob) => {
-            const blobUrl = URL.createObjectURL(blob);
-            window.open(blobUrl, '_blank');
-          },
-          error: (err: any) => console.error('Error al generar PDF de Venta Exprés:', err)
-        });
-
-        this.cargarUltimasOrdenes();
-      },
-      error: (err: any) => {
-        console.error('❌ Error en cobro rápido:', err);
-        const msjError = err.error?.mensaje || err.error?.message || 'No se pudo registrar la venta exprés.';
-        window.alert(msjError);
-      }
-    });
   }
-}
+
+  /**
+   * Abre el modal de cobro rápido (venta exprés sin folio de orden), registra el ingreso
+   * en caja, descuenta el inventario involucrado y abre el ticket PDF resultante.
+   */
+  async cobroRapido() {
+    const modal = await this.modalCtrl.create({
+      component: ModalCobroRapidoComponent
+    });
+
+    await modal.present();
+    const { data, role } = await modal.onDidDismiss();
+
+    if (role === 'confirm' && data) {
+      const { idOperador, nombreOperador } = this.obtenerOperadorSesion();
+
+      const movimiento = {
+        id_sucursal: 'HL01',
+        id_operador: idOperador,
+        folio_orden: null,
+        tipo_movimiento: 'INGRESO',
+        metodo_pago: data.metodo_pago || data.metodoPago,
+        monto: data.monto,
+        concepto: data.concepto,
+        items: data.items
+      };
+
+      this.cajaService.registrarMovimiento(movimiento).subscribe({
+        next: () => {
+          let mensajeExito = '¡Venta rápida registrada con éxito y stock actualizado!';
+          const metodoUsado = data.metodo_pago || data.metodoPago;
+
+          if (metodoUsado === 'EFECTIVO' && data.cambio > 0) {
+            mensajeExito += `\n\nCAMBIO A ENTREGAR: $${data.cambio.toFixed(2)}`;
+          }
+          window.alert(mensajeExito);
+
+          this.cajaService
+            .descargarTicketVentaExpresPDF(data.concepto, data.monto, metodoUsado, nombreOperador)
+            .subscribe({
+              next: (blob: Blob) => {
+                const blobUrl = URL.createObjectURL(blob);
+                window.open(blobUrl, '_blank');
+              },
+              error: (err: any) => console.error('[Caja] Error al generar PDF de venta exprés:', err)
+            });
+
+          this.cargarUltimasOrdenes();
+        },
+        error: (err: any) => {
+          console.error('[Caja] Error en cobro rápido:', err);
+          const msjError = err.error?.mensaje || err.error?.message || 'No se pudo registrar la venta exprés.';
+          window.alert(msjError);
+        }
+      });
+    }
+  }
+
   limpiarPantalla() {
     this.folioBusqueda.setValue('');
     this.ordenSeleccionada = null;
@@ -419,64 +500,48 @@ async cobroRapido() {
     this.cdr.detectChanges();
   }
 
+  /**
+   * Descarga el comprobante PDF de una orden y lo despliega en una nueva pestaña
+   * (o ejecuta descarga directa si el navegador bloquea ventanas emergentes).
+   *
+   * @param folioParam - Folio opcional; si se omite utiliza el de la orden seleccionada.
+   */
   imprimirTicket(folioParam?: string) {
-  const folio = folioParam || this.ordenSeleccionada?.folio_orden || this.ordenSeleccionada?.folio;
+    const folio = folioParam || this.ordenSeleccionada?.folio_orden || this.ordenSeleccionada?.folio;
 
-  if (!folio) {
-    window.alert('No hay un folio seleccionado para generar el ticket.');
-    return;
-  }
+    if (!folio) {
+      window.alert('No hay un folio seleccionado para generar el ticket.');
+      return;
+    }
 
-  // 1. Extraer el nombre del operador logueado desde localStorage
-  let usuarioSesion: any = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key) {
-      try {
-        const val = JSON.parse(localStorage.getItem(key) || '');
-        if (val && (val.nombre || val.nombre_completo || val.name || val.token || val.id_operador || val.id)) {
-          usuarioSesion = val;
-          break;
+    const { nombreOperador } = this.obtenerOperadorSesion();
+    const ventanaPDF = window.open('', '_blank');
+    if (ventanaPDF) {
+      ventanaPDF.document.write('Cargando Ticket PDF...');
+    }
+
+    this.cajaService.descargarTicketPDF(folio, nombreOperador).subscribe({
+      next: (blob: Blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+
+        if (ventanaPDF) {
+          ventanaPDF.location.href = blobUrl;
+        } else {
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = `Ticket_${folio}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
         }
-      } catch (e) {}
-    }
-  }
-
-  const nombreOperador = 
-    usuarioSesion.nombre || 
-    usuarioSesion.nombre_completo || 
-    usuarioSesion.name || 
-    usuarioSesion.usuario || 
-    'Cajero';
-
-  const ventanaPDF = window.open('', '_blank');
-  if (ventanaPDF) {
-    ventanaPDF.document.write('Cargando Ticket PDF...');
-  }
-
-  // 2. Le pasamos el nombreOperador como 2do parámetro
-  this.cajaService.descargarTicketPDF(folio, nombreOperador).subscribe({
-    next: (blob: Blob) => {
-      const blobUrl = URL.createObjectURL(blob);
-
-      if (ventanaPDF) {
-        ventanaPDF.location.href = blobUrl;
-      } else {
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = `Ticket_${folio}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+      },
+      error: (err: any) => {
+        if (ventanaPDF) ventanaPDF.close();
+        console.error('[Caja] Error descargando el ticket PDF:', err);
+        window.alert('Error al descargar el ticket PDF. Verifique que cuenta con permisos.');
       }
-    },
-    error: (err: any) => {
-      if (ventanaPDF) ventanaPDF.close();
-      console.error('❌ Error descargando el ticket PDF:', err);
-      window.alert('Error al descargar el ticket PDF. Verifique que cuenta con permisos.');
-    }
-  });
-}
+    });
+  }
 
   async logout() {
     await this.authService.logout();

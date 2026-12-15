@@ -11,8 +11,17 @@ export interface Patient {
 export interface Rx {
   id: string;
   od_esfera: string;
+  od_cilindro?: string;
+  od_eje?: string | number;
+  od_adicion?: string;
+  od_prisma?: string;
   oi_esfera: string;
-  // añade aquí los campos que ya usas en la semana 9
+  oi_cilindro?: string;
+  oi_eje?: string | number;
+  oi_adicion?: string;
+  oi_prisma?: string;
+  distancia_pupilar?: string;
+  observaciones?: string;
 }
 
 export interface OrderItem {

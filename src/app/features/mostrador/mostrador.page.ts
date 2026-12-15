@@ -20,6 +20,7 @@ import { ClienteService } from 'src/app/core/services/cliente.service';
 import { ArticulosService } from '../../core/services/articulos.service';
 import { DescuentoService, Promocion } from '../../core/services/descuento.service';
 import { TrasladoService, ArticuloUniversal, SolicitudTraslado, FichaSalidaData } from '../../core/services/traslado.service';
+import { ImpresionService } from '../../core/services/impresion.service';
 import { Cliente } from '../../shared/interfaces/cliente.interface';
 
 // Modales
@@ -71,6 +72,7 @@ export class MostradorPage implements OnInit, OnDestroy {
   private descuentoService = inject(DescuentoService);
   private trasladoService = inject(TrasladoService);
   private authService = inject(AuthService);
+  private impresionService = inject(ImpresionService);
   private router = inject(Router);
   private modalCtrl = inject(ModalController);
   private alertCtrl = inject(AlertController);
@@ -469,6 +471,12 @@ export class MostradorPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
+  /**
+   * Solicita confirmación del operador para registrar la recepción física de mercancía
+   * en un traslado inter-sucursal, sumando las unidades al inventario local.
+   *
+   * @param solicitud - Registro de la solicitud de traslado en estatus `ACEPTADA`.
+   */
   async confirmarRecepcion(solicitud: SolicitudTraslado) {
     const alert = await this.alertCtrl.create({
       header: 'Confirmar Recepción de Mercancía',
@@ -495,6 +503,12 @@ export class MostradorPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
+  /**
+   * Consulta los metadatos de un traslado autorizado y construye en cliente la ficha
+   * oficial de salida en formato PDF carta mediante jsPDF, habilitando impresión automática.
+   *
+   * @param idSolicitud - Identificador único de la solicitud de traslado.
+   */
   descargarFichaSalidaPDF(idSolicitud: number) {
     this.trasladoService.obtenerFichaSalida(idSolicitud).subscribe({
       next: (res) => {
@@ -784,68 +798,19 @@ export class MostradorPage implements OnInit, OnDestroy {
   }
 
   imprimirPDF() {
-    const doc = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: [80, 170]
-    });
+    const sucursalActual = this.sucursalesCatalogo.find(
+      (s: any) => String(s.id_sucursal) === String(this.sucursalActualId)
+    );
 
-    const fechaHora = new Date().toLocaleString();
-    const usuarioLogueado = JSON.parse(localStorage.getItem('usuario') || '{}');
-    const nombreAtendio = usuarioLogueado.nombre || usuarioLogueado.nombre_completo || 'MOSTRADOR';
-
-    doc.setFont('Helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.text('ÓPTICA - COTIZACIÓN', 40, 10, { align: 'center' });
-
-    doc.setFont('Helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.text(`Fecha: ${fechaHora}`, 5, 16);
-    
-    doc.setFont('Helvetica', 'bold');
-    doc.text(`Atendió: ${nombreAtendio.toUpperCase()}`, 5, 20);
-
-    doc.setFont('Helvetica', 'normal');
-    doc.text('-----------------------------------------------------------', 5, 24);
-
-    doc.setFont('Helvetica', 'bold');
-    doc.text('Cant. Descrip.', 5, 29);
-    doc.text('P.Unit', 55, 29, { align: 'right' });
-    doc.text('Importe', 75, 29, { align: 'right' });
-    doc.text('-----------------------------------------------------------', 5, 32);
-
-    doc.setFont('Helvetica', 'normal');
-    let y = 37;
-
-    this.itemsCotizacion.forEach((item) => {
-      let desc = item.descripcion.length > 18 ? item.descripcion.substring(0, 16) + '..' : item.descripcion;
-      if (item.porcentajeDescuento > 0) {
-        desc += ` (-${item.porcentajeDescuento}%)`;
+    this.impresionService.imprimirCotizacionCarta(
+      this.itemsCotizacion,
+      this.calcularTotalCotizacion(),
+      {
+        sucursalNombre: sucursalActual?.nombre || `Sucursal ${this.sucursalActualId}`,
+        sucursalDireccion: sucursalActual?.direccion || '',
+        sucursalTelefono: sucursalActual?.telefono || ''
       }
-      const subtotal = item.precio * item.cantidad;
-
-      doc.text(`${item.cantidad}x ${desc}`, 5, y);
-      doc.text(`$${item.precio.toFixed(2)}`, 55, y, { align: 'right' });
-      doc.text(`$${subtotal.toFixed(2)}`, 75, y, { align: 'right' });
-      y += 6;
-    });
-
-    doc.text('-----------------------------------------------------------', 5, y);
-    y += 5;
-
-    doc.setFont('Helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.text('TOTAL:', 5, y);
-    doc.text(`$${this.calcularTotalCotizacion().toFixed(2)}`, 75, y, { align: 'right' });
-
-    y += 10;
-    doc.setFont('Helvetica', 'italic');
-    doc.setFontSize(8);
-    doc.text('Precios con descuentos vigentes incluidos.', 40, y, { align: 'center' });
-    doc.text('¡Gracias por su preferencia!', 40, y + 5, { align: 'center' });
-
-    doc.autoPrint();
-    window.open(doc.output('bloburl'), '_blank');
+    );
   }
 
   // MÉTODOS DE CLIENTES E HISTORIAL
@@ -896,10 +861,13 @@ export class MostradorPage implements OnInit, OnDestroy {
               od_cilindro: ultimaReceta.od_cilindro,
               od_eje: ultimaReceta.od_eje,
               od_adicion: ultimaReceta.od_adicion,
+              od_prisma: ultimaReceta.od_prisma,
               oi_esfera: ultimaReceta.oi_esfera,
               oi_cilindro: ultimaReceta.oi_cilindro,
               oi_eje: ultimaReceta.oi_eje,
               oi_adicion: ultimaReceta.oi_adicion,
+              oi_prisma: ultimaReceta.oi_prisma,
+              distancia_pupilar: ultimaReceta.distancia_pupilar,
               observaciones: ultimaReceta.observaciones || 'Sin notas.'
             }
           }

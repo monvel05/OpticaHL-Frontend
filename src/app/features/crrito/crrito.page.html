@@ -42,6 +42,7 @@
               <th>Cil.</th>
               <th>Eje</th>
               <th>Add</th>
+              <th>Prisma</th>
             </tr>
           </thead>
           <tbody>
@@ -51,6 +52,7 @@
               <td>{{ graduacionLectura.od_cilindro || '0.00' }}</td>
               <td>{{ graduacionLectura.od_eje ? graduacionLectura.od_eje + '°' : '-' }}</td>
               <td>{{ graduacionLectura.od_adicion || '-' }}</td>
+              <td>{{ graduacionLectura.od_prisma || '-' }}</td>
             </tr>
             <tr>
               <td style="font-weight: bold; color: #3498db; padding: 4px;">OI</td>
@@ -58,6 +60,7 @@
               <td>{{ graduacionLectura.oi_cilindro || '0.00' }}</td>
               <td>{{ graduacionLectura.oi_eje ? graduacionLectura.oi_eje + '°' : '-' }}</td>
               <td>{{ graduacionLectura.oi_adicion || '-' }}</td>
+              <td>{{ graduacionLectura.oi_prisma || '-' }}</td>
             </tr>
           </tbody>
         </table>
@@ -205,6 +208,26 @@
   @if (carrito.length > 0) {
     <ion-card style="border-radius: 12px; margin: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.06); background: #fff;">
       <ion-card-content style="padding: 16px;">
+
+        <div style="margin-bottom: 12px;">
+          <ion-input
+            [(ngModel)]="fechaEntregaEstimada"
+            label="Entrega aproximada (opcional / negociable)"
+            labelPlacement="floating"
+            fill="outline"
+            placeholder="Ej. 5 días hábiles o fecha estimada"
+            style="margin-bottom: 10px;">
+          </ion-input>
+
+          <ion-textarea
+            [(ngModel)]="notasOrden"
+            label="Notas de la orden (opcional)"
+            labelPlacement="floating"
+            fill="outline"
+            rows="2"
+            placeholder="Instrucciones para taller / mostrador...">
+          </ion-textarea>
+        </div>
         
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
           <h2 style="margin: 0; font-weight: bold; color: #2c3e50; font-size: 16px;">Total de la Orden:</h2>

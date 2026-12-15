@@ -65,10 +65,12 @@ export class FormularioRecetaComponent implements OnInit {
         od_cilindro: this.datosPreexistentes.od_cilindro,
         od_eje: Number(this.datosPreexistentes.od_eje) || 0,
         od_adicion: this.datosPreexistentes.od_adicion,
+        od_prisma: this.datosPreexistentes.od_prisma || '',
         oi_esfera: this.datosPreexistentes.oi_esfera,
         oi_cilindro: this.datosPreexistentes.oi_cilindro,
         oi_eje: Number(this.datosPreexistentes.oi_eje) || 0,
         oi_adicion: this.datosPreexistentes.oi_adicion,
+        oi_prisma: this.datosPreexistentes.oi_prisma || '',
         distancia_pupilar: this.datosPreexistentes.distancia_pupilar,
         observaciones: this.datosPreexistentes.observaciones
       });
@@ -81,10 +83,12 @@ export class FormularioRecetaComponent implements OnInit {
       od_cilindro: ['-0.00', [Validators.required]],
       od_eje: [0, [Validators.required, Validators.min(0), Validators.max(180)]],
       od_adicion: ['0.00'],
+      od_prisma: [''],
       oi_esfera: ['+0.00', [Validators.required]],
       oi_cilindro: ['-0.00', [Validators.required]],
       oi_eje: [0, [Validators.required, Validators.min(0), Validators.max(180)]],
       oi_adicion: ['0.00'],
+      oi_prisma: [''],
       distancia_pupilar: ['', [Validators.required]],
       observaciones: ['']
     });
@@ -107,10 +111,12 @@ export class FormularioRecetaComponent implements OnInit {
       od_cilindro: formValues.od_cilindro,
       od_eje: String(formValues.od_eje),
       od_adicion: formValues.od_adicion || '0.00',
+      od_prisma: (formValues.od_prisma || '').trim() || null,
       oi_esfera: formValues.oi_esfera,
       oi_cilindro: formValues.oi_cilindro,
       oi_eje: String(formValues.oi_eje),
       oi_adicion: formValues.oi_adicion || '0.00',
+      oi_prisma: (formValues.oi_prisma || '').trim() || null,
       distancia_pupilar: formValues.distancia_pupilar,
       observaciones: formValues.observaciones || 'Evolución basada en receta anterior.',
       id_sucursal: id_sucursal

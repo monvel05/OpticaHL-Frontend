@@ -39,14 +39,22 @@
     @for (receta of historialClinico; track receta.folio || $index) {
       <ion-card class="historial-card">
         <ion-card-content>
-          <div class="card-header-info">
-            <ion-icon name="document-text-outline" color="primary" class="icon-folio"></ion-icon>
-            <div>
-              <h3 class="folio-title">Folio: {{ receta.folio }}</h3>
-              <p class="fecha-txt">
-                Atendido el: {{ receta.fecha_emision ? (receta.fecha_emision | date:'dd/MM/yyyy, h:mm a') : 'Fecha no disponible' }}
-              </p>
+          <div class="card-header-info" style="justify-content: space-between; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <ion-icon name="document-text-outline" color="primary" class="icon-folio"></ion-icon>
+              <div>
+                <h3 class="folio-title">Folio: {{ receta.folio }}</h3>
+                <p class="fecha-txt">
+                  Atendido el: {{ receta.fecha_emision ? (receta.fecha_emision | date:'dd/MM/yyyy, h:mm a') : 'Fecha no disponible' }}
+                </p>
+              </div>
             </div>
+            @if (puedeImprimirReceta && receta.folio && receta.folio !== 'S/F') {
+              <ion-button size="small" fill="outline" color="primary" (click)="reimprimirReceta(receta.folio)">
+                <ion-icon name="print-outline" slot="start"></ion-icon>
+                Reimprimir
+              </ion-button>
+            }
           </div>
 
           <!-- TABLA DE GRADUACIÓN -->
@@ -59,6 +67,7 @@
                   <th>Cilindro</th>
                   <th>Eje</th>
                   <th>Add</th>
+                  <th>Prisma</th>
                 </tr>
               </thead>
               <tbody>
@@ -68,6 +77,7 @@
                   <td>{{ receta.od_cilindro ?? receta.od?.cilindro ?? '-' }}</td>
                   <td>{{ receta.od_eje ? (receta.od_eje + '°') : (receta.od?.eje ? receta.od.eje + '°' : '-') }}</td>
                   <td>{{ receta.od_adicion ?? receta.od?.adicion ?? '-' }}</td>
+                  <td>{{ receta.od_prisma ?? receta.od?.prisma ?? '-' }}</td>
                 </tr>
                 <tr>
                   <td class="eye-oi">OI</td>
@@ -75,6 +85,7 @@
                   <td>{{ receta.oi_cilindro ?? receta.oi?.cilindro ?? '-' }}</td>
                   <td>{{ receta.oi_eje ? (receta.oi_eje + '°') : (receta.oi?.eje ? receta.oi.eje + '°' : '-') }}</td>
                   <td>{{ receta.oi_adicion ?? receta.oi?.adicion ?? '-' }}</td>
+                  <td>{{ receta.oi_prisma ?? receta.oi?.prisma ?? '-' }}</td>
                 </tr>
               </tbody>
             </table>

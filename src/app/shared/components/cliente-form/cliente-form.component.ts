@@ -148,6 +148,10 @@ export class ClienteFormComponent implements OnInit {
     await alert.present();
   }
 
+  /**
+   * Valida y envía el formulario de cliente: actualiza el registro cuando el modal
+   * se abrió en modo edición o crea un nuevo paciente en caso contrario.
+   */
   submitForm() {
     if (this.clienteForm.valid) {
       const datosParaEnviar = {
@@ -155,15 +159,11 @@ export class ClienteFormComponent implements OnInit {
         rfc: this.clienteForm.value.rfc ? this.clienteForm.value.rfc.toUpperCase() : null
       };
 
-      // 🔄 MODO EDICIÓN: Si el cliente ya existe en la BD (tiene id_cliente)
       if (this.cliente && (this.cliente.id_cliente || this.cliente.id)) {
         const idCliente = this.cliente.id_cliente || this.cliente.id;
-        console.log(`Actualizando datos del cliente ID (${idCliente}):`, datosParaEnviar);
 
         this.clientesService.actualizarCliente(idCliente, datosParaEnviar).subscribe({
-          next: (res) => {
-            console.log('¡Cliente actualizado exitosamente en SQL!', res);
-
+          next: () => {
             const clienteActualizado = {
               id_cliente: idCliente,
               ...datosParaEnviar
@@ -172,18 +172,12 @@ export class ClienteFormComponent implements OnInit {
             this.modalCtrl.dismiss(clienteActualizado, 'confirm');
           },
           error: (err) => {
-            console.error('Error al actualizar el cliente:', err);
+            console.error('[ClienteForm] Error al actualizar cliente:', err);
           }
         });
-
       } else {
-        // 🆕 MODO REGISTRO NUEVO: Si no viene un objeto de cliente preexistente
-        console.log('Enviando datos del nuevo cliente al Backend:', datosParaEnviar);
-
         this.clientesService.crearCliente(datosParaEnviar).subscribe({
           next: (res) => {
-            console.log('¡Cliente guardado exitosamente en SQL!', res);
-
             const nuevoClienteRegistrado = {
               id_cliente: res.id_cliente || res.data?.id_cliente,
               ...datosParaEnviar
@@ -192,11 +186,10 @@ export class ClienteFormComponent implements OnInit {
             this.modalCtrl.dismiss(nuevoClienteRegistrado, 'confirm');
           },
           error: (err) => {
-            console.error('Error al registrar cliente en el servidor:', err);
+            console.error('[ClienteForm] Error al registrar cliente:', err);
           }
         });
       }
-
     } else {
       this.clienteForm.markAllAsTouched();
     }

@@ -12,6 +12,8 @@ import {
 } from '@ionic/angular/standalone';
 import { environment } from 'src/environments/environment';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
+import { ImpresionService } from '../../core/services/impresion.service';
+import { AuthService } from '../../core/services/auth.service';
 
 interface ItemRefaccion {
   nombre: string;
@@ -54,6 +56,7 @@ export class RefraccionPage implements OnInit {
   reparacion = {
     armazon: '',
     descripcion_falla: '',
+    fecha_entrega_estimada: '',
     mano_obra: 0,
     items: [] as ItemRefaccion[]
   };
@@ -68,7 +71,9 @@ export class RefraccionPage implements OnInit {
 
   constructor(
     private http: HttpClient,
-    private toastCtrl: ToastController
+    private toastCtrl: ToastController,
+    private impresionService: ImpresionService,
+    private authService: AuthService
   ) {
     addIcons({
       'person-circle-outline': personCircleOutline,
@@ -155,18 +160,34 @@ export class RefraccionPage implements OnInit {
       return;
     }
 
+    const idSucursal = this.authService.obtenerSucursalActual() || 'HL01';
     const payload = {
       id_cliente: this.clienteSeleccionado.id_cliente,
+      id_sucursal: idSucursal,
       armazon: this.reparacion.armazon,
+      observaciones: this.reparacion.descripcion_falla,
       descripcion_falla: this.reparacion.descripcion_falla,
+      fecha_entrega_estimada: this.reparacion.fecha_entrega_estimada?.trim() || null,
       mano_obra: this.reparacion.mano_obra,
-      items: this.reparacion.items,
+      detalles: this.reparacion.items.map((item) => ({
+        concepto: item.nombre,
+        cantidad: 1,
+        precio_unitario: Number(item.precio) || 0,
+        subtotal: Number(item.precio) || 0
+      })),
       total: this.totalCalculado
     };
 
-    this.http.post(`${this.API}/reparaciones`, payload).subscribe({
-      next: () => {
+    this.http.post<any>(`${this.API}/ordenes/reparacion`, payload).subscribe({
+      next: (res) => {
         this.mostrarToast('Orden de reparación guardada con éxito', 'success');
+        if (res?.id_reparacion) {
+          this.impresionService
+            .imprimirOrdenReparacion(res.id_reparacion, this.reparacion.fecha_entrega_estimada?.trim() || undefined)
+            .subscribe({
+              error: (err) => console.error('[Reparacion] Error al imprimir orden de 3 talones:', err)
+            });
+        }
         this.resetFormulario();
       },
       error: () => this.mostrarToast('Error al guardar la orden de reparación', 'danger')
@@ -178,6 +199,7 @@ export class RefraccionPage implements OnInit {
     this.reparacion = {
       armazon: '',
       descripcion_falla: '',
+      fecha_entrega_estimada: '',
       mano_obra: 0,
       items: []
     };

@@ -1,14 +1,22 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from 'src/app/core/services/auth.service';
 import { ToastController } from '@ionic/angular/standalone';
+import { AuthService } from 'src/app/core/services/auth.service';
 
-export const roleGuard: CanActivateFn = async (route, state) => {
+/**
+ * Guardia de autorización basada en roles (RBAC).
+ * Espera a que concluya la restauración asíncrona de credenciales (evitando expulsiones en F5),
+ * valida los roles declarados en `route.data['expectedRoles']` y redirige a la vista principal
+ * correspondiente al rol activo cuando el usuario no cuenta con permisos.
+ *
+ * @param route - Ruta objetivo con la lista de roles esperados en `data.expectedRoles`.
+ * @returns Promesa booleana que determina si la navegación continúa.
+ */
+export const roleGuard: CanActivateFn = async (route) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const toastCtrl = inject(ToastController);
 
-  // Esperar a que termine la restauración asíncrona de sesión (evita expulsión en recargas F5)
   await authService.ensureInitialized();
 
   if (!authService.estaAutenticado()) {
@@ -16,15 +24,11 @@ export const roleGuard: CanActivateFn = async (route, state) => {
     return false;
   }
 
-  // Extraemos el array de roles permitidos desde la configuración de la ruta
   const expectedRoles: string[] = route.data['expectedRoles'] || [];
-
-  // Validamos si el rol del usuario está incluido en los permitidos
   if (expectedRoles.length === 0 || authService.tieneRolesPermitidos(expectedRoles)) {
     return true;
   }
 
-  // UX: Notificación nativa de Ionic informando el bloqueo
   const toast = await toastCtrl.create({
     message: 'Acceso denegado: No tienes los permisos necesarios para esta sección.',
     duration: 3000,
@@ -34,8 +38,7 @@ export const roleGuard: CanActivateFn = async (route, state) => {
   });
   await toast.present();
 
-  // Redirección segura según rol para evitar bucles infinitos
-  const roles = authService.obtenerRolesActuales().map(r => r.toUpperCase());
+  const roles = authService.obtenerRolesActuales().map((r) => r.toUpperCase());
   if (roles.includes('ADMINISTRADOR') || roles.includes('MOSTRADOR')) {
     router.navigate(['/mostrador']);
   } else if (roles.includes('CAJA') || roles.includes('CAJER@')) {
@@ -47,5 +50,6 @@ export const roleGuard: CanActivateFn = async (route, state) => {
   } else {
     router.navigate(['/sucursales']);
   }
+
   return false;
 };

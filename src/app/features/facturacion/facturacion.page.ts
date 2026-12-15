@@ -329,6 +329,11 @@ export class FacturacionPage implements OnInit {
     return this.selectedFolios.includes(folio);
   }
 
+  /**
+   * Consulta el detalle consolidado de todos los folios seleccionados y precarga
+   * el formulario fiscal del receptor (RFC, razón social, CP y régimen sugerido)
+   * junto con los conceptos facturables.
+   */
   actualizarDetallesSegunOrdenes() {
     if (this.selectedFolios.length === 0) {
       this.conceptos = [];
@@ -398,6 +403,10 @@ export class FacturacionPage implements OnInit {
     this.recalcularTotales();
   }
 
+  /**
+   * Recalcula subtotal, descuentos acumulados, IVA trasladado (16%) y total neto
+   * a partir de la lista actual de conceptos de la factura.
+   */
   recalcularTotales() {
     let subtotal = 0;
     let descuento = 0;
@@ -417,7 +426,10 @@ export class FacturacionPage implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // Proceso de Timbrado
+  /**
+   * Valida el formulario fiscal y envía la solicitud de timbrado CFDI 4.0 al backend,
+   * mostrando el modal de éxito con UUID/PDF y actualizando el historial de facturas.
+   */
   generarFactura() {
     if (this.facturaForm.invalid) {
       this.facturaForm.markAllAsTouched();
