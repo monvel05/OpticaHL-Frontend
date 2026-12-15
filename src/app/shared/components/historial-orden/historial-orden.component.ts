@@ -9,8 +9,9 @@ import {
 import { addIcons } from 'ionicons';
 import { 
   closeOutline, folderOpenOutline, documentTextOutline, 
-  medicalOutline, glassesOutline, cartOutline 
+  medicalOutline, glassesOutline, cartOutline, printOutline 
 } from 'ionicons/icons';
+import { ImpresionService } from '../../../core/services/impresion.service';
 
 @Component({
   selector: 'app-historial-orden',
@@ -48,8 +49,10 @@ export class HistorialOrdenComponent implements OnInit {
   @Input() nombreCliente: string = '';
 
   private modalCtrl = inject(ModalController);
+  private impresionService = inject(ImpresionService);
 
   public pestanaActiva: string = 'clinico';
+  public puedeImprimirReceta: boolean = false;
 
   constructor() {
     addIcons({
@@ -58,11 +61,13 @@ export class HistorialOrdenComponent implements OnInit {
       glassesOutline,
       documentTextOutline,
       cartOutline,
-      folderOpenOutline
+      folderOpenOutline,
+      printOutline
     });
   }
 
   ngOnInit() {
+    this.puedeImprimirReceta = this.impresionService.puedeImprimirRecetaMedica();
     this.estructurarHistorial();
   }
 
@@ -92,12 +97,24 @@ export class HistorialOrdenComponent implements OnInit {
         od_cilindro: consulta.od_cilindro ?? consulta.od?.cilindro ?? '-',
         od_eje: consulta.od_eje ?? consulta.od?.eje ?? '-',
         od_adicion: consulta.od_adicion ?? consulta.od?.adicion ?? '-',
+        od_prisma: consulta.od_prisma ?? consulta.od?.prisma ?? '-',
         oi_esfera: consulta.oi_esfera ?? consulta.oi?.esfera ?? '-',
         oi_cilindro: consulta.oi_cilindro ?? consulta.oi?.cilindro ?? '-',
         oi_eje: consulta.oi_eje ?? consulta.oi?.eje ?? '-',
-        oi_adicion: consulta.oi_adicion ?? consulta.oi?.adicion ?? '-'
+        oi_adicion: consulta.oi_adicion ?? consulta.oi?.adicion ?? '-',
+        oi_prisma: consulta.oi_prisma ?? consulta.oi?.prisma ?? '-'
       }));
     }
+  }
+
+  reimprimirReceta(folio: string) {
+    if (!folio || folio === 'S/F' || !this.puedeImprimirReceta) return;
+    this.impresionService.imprimirRecetaMedica(folio).subscribe({
+      error: (err) => {
+        console.error('[HistorialOrden] Error al reimprimir receta médica:', err);
+        window.alert(err?.message || 'No se pudo imprimir la receta médica.');
+      }
+    });
   }
 
   cerrarModal() {

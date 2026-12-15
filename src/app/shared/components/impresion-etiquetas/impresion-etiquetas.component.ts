@@ -1,8 +1,9 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { 
-  IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, 
-  IonButton, IonIcon, ToastController 
+import { FormsModule } from '@angular/forms';
+import {
+  IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
+  IonButton, IonIcon, IonItem, IonInput, ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { printOutline, barcodeOutline } from 'ionicons/icons';
@@ -12,21 +13,24 @@ import { ImpresoraZebraService } from '../../../core/services/impresora-zebra.se
   selector: 'app-impresion-etiquetas',
   standalone: true,
   imports: [
-    CommonModule, 
-    IonCard, 
-    IonCardHeader, 
-    IonCardTitle, 
-    IonCardSubtitle, 
-    IonCardContent, 
-    IonButton, 
-    IonIcon
+    CommonModule,
+    FormsModule,
+    IonCard,
+    IonCardHeader,
+    IonCardTitle,
+    IonCardSubtitle,
+    IonCardContent,
+    IonButton,
+    IonIcon,
+    IonItem,
+    IonInput
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './impresion-etiquetas.component.html',
 })
 export class ImpresionEtiquetasComponent {
-  // Recibe el producto seleccionado desde tu tabla de inventario
   @Input() productoSeleccionado: any = null;
+  cantidad = 1;
   imprimiendo = false;
 
   constructor(
@@ -39,14 +43,15 @@ export class ImpresionEtiquetasComponent {
   async imprimir() {
     if (!this.productoSeleccionado) return;
 
+    const copias = Math.max(1, Math.min(500, Math.floor(Number(this.cantidad) || 1)));
     this.imprimiendo = true;
 
-    this.zebraService.imprimirEtiqueta(this.productoSeleccionado).subscribe({
-      next: async () => {
+    this.zebraService.imprimirEtiqueta(this.productoSeleccionado, copias).subscribe({
+      next: async (res: any) => {
         this.imprimiendo = false;
         const toast = await this.toastController.create({
-          message: 'Etiqueta enviada a la impresora Zebra.',
-          duration: 2000,
+          message: res?.message || `${copias} etiqueta(s) enviada(s) a la impresora Zebra.`,
+          duration: 2500,
           color: 'success',
           position: 'bottom'
         });
@@ -55,7 +60,7 @@ export class ImpresionEtiquetasComponent {
       error: async (err) => {
         this.imprimiendo = false;
         const toast = await this.toastController.create({
-          message: err.message,
+          message: err?.message || 'Error al imprimir etiqueta Zebra.',
           duration: 4000,
           color: 'danger',
           position: 'bottom',

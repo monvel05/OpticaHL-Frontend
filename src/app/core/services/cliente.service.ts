@@ -67,4 +67,13 @@ export class ClienteService {
   obtenerUltimaRX(idCliente: number | string): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/${idCliente}/ultima-rx`);
   }
+
+  /**
+   * 9. Descargar el PDF de una receta médica optométrica (exclusivo rol OPTOMETRISTA)
+   */
+  descargarRecetaPDF(folioRx: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/rx/${encodeURIComponent(folioRx)}/pdf`, {
+      responseType: 'blob'
+    });
+  }
 }

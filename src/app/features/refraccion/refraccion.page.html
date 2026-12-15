@@ -157,6 +157,17 @@
               </table>
             </div>
 
+            <!-- Entrega aproximada opcional -->
+            <div class="field-container ion-margin-top">
+              <label class="custom-label">Fecha de Entrega Aproximada (Opcional / Negociable)</label>
+              <ion-input
+                type="text"
+                [(ngModel)]="reparacion.fecha_entrega_estimada"
+                placeholder="Ej. 3 a 5 días hábiles"
+                class="custom-input">
+              </ion-input>
+            </div>
+
             <!-- Mano de Obra y Total -->
             <ion-row class="ion-align-items-center ion-margin-top">
               <ion-col size="12" size-md="6">

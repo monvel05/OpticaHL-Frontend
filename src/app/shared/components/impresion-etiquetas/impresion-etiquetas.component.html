@@ -1,26 +1,39 @@
 <ion-card>
   <ion-card-header>
-    <ion-card-title>Impresión de Código de Barras</ion-card-title>
-    <ion-card-subtitle>Zebra GK420t</ion-card-subtitle>
+    <ion-card-title>Impresión de Etiqueta Zebra</ion-card-title>
+    <ion-card-subtitle>Zebra GK420t · Etiqueta doblable 6.3 × 2.2 cm (3.2 × 1.1 cm por lado)</ion-card-subtitle>
   </ion-card-header>
 
   <ion-card-content>
     @if (productoSeleccionado) {
       <div class="producto-info">
-        <p><strong>Artículo:</strong> {{ productoSeleccionado.nombre }}</p>
-        <p><strong>Código:</strong> {{ productoSeleccionado.codigo }}</p>
+        <p><strong>Lado A (Código / SKU):</strong> {{ productoSeleccionado.codigo || productoSeleccionado.id_articulo }}</p>
+        <p><strong>Lado B (Nombre):</strong> {{ productoSeleccionado.nombre }}</p>
+        <p><strong>Marca / Color:</strong> {{ productoSeleccionado.marca || 'N/A' }} · {{ productoSeleccionado.color || 'N/A' }}</p>
         <p><strong>Precio:</strong> {{ productoSeleccionado.precio_venta | currency }}</p>
       </div>
 
-      <ion-button 
-        expand="block" 
-        (click)="imprimir()" 
+      <ion-item lines="none" class="ion-no-padding" style="margin: 8px 0 12px 0;">
+        <ion-input
+          type="number"
+          min="1"
+          max="500"
+          label="Cantidad de etiquetas"
+          labelPlacement="floating"
+          fill="outline"
+          [(ngModel)]="cantidad">
+        </ion-input>
+      </ion-item>
+
+      <ion-button
+        expand="block"
+        (click)="imprimir()"
         [disabled]="imprimiendo">
         <ion-icon slot="start" name="print-outline"></ion-icon>
         @if (imprimiendo) {
           Enviando...
         } @else {
-          Imprimir Etiqueta
+          Imprimir Etiqueta(s)
         }
       </ion-button>
     } @else {

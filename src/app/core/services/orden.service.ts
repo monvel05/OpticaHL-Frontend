@@ -2,12 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '@env';
+import { ImpresionService, OpcionesImpresionOrden } from './impresion.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class OrdenService {
   private http = inject(HttpClient);
+  private impresionService = inject(ImpresionService);
   private apiUrl = `${environment.apiUrl}/ordenes`;
 
   /**
@@ -49,35 +51,17 @@ export class OrdenService {
   }
 
   /**
-   * Abre en una nueva pestaña la Nota de Venta / Orden de Trabajo en formato PDF,
-   * resolviendo el nombre del operador en sesión para reflejarlo en el comprobante.
+   * Descarga (con autenticación JWT) y abre la Orden de Trabajo en formato de 3 talones (21.6 × 11.2 cm).
    *
    * @param folio - Folio de la orden a imprimir.
+   * @param opciones - Parámetros opcionales (folioRx, notas, fecha entrega estimada).
    */
-  descargarTicketPDF(folio: string): void {
-    const userStorage = localStorage.getItem('usuario') || localStorage.getItem('user') || '{}';
-    let usuarioData: any = {};
-
-    try {
-      usuarioData = JSON.parse(userStorage);
-    } catch {
-      usuarioData = {};
-    }
-
-    const nombreOperador =
-      usuarioData.nombre ||
-      usuarioData.nombre_completo ||
-      usuarioData.username ||
-      usuarioData.nombreUsuario ||
-      usuarioData.email ||
-      localStorage.getItem('nombre') ||
-      '';
-
-    const operadorParam = encodeURIComponent(nombreOperador);
-    const folioParam = encodeURIComponent(folio);
-    const urlPdf = `${this.apiUrl}/pdf/${folioParam}?operador=${operadorParam}`;
-
-    window.open(urlPdf, '_blank');
+  descargarTicketPDF(folio: string, opciones?: OpcionesImpresionOrden): void {
+    this.impresionService.imprimirOrdenTrabajo(folio, opciones).subscribe({
+      error: (err) => {
+        console.error('[OrdenService] Error al generar PDF de orden (3 talones):', err);
+      }
+    });
   }
 
   /**

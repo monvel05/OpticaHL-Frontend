@@ -6,7 +6,8 @@ import {
   IonHeader, IonToolbar, IonButtons, IonButton, IonIcon, IonTitle, 
   IonNote, IonContent, IonItem, IonLabel, IonCard, IonCardHeader, 
   IonCardTitle, IonCardContent, IonSearchbar, IonGrid, IonRow, IonCol, 
-  IonBadge, IonList, ModalController, IonInfiniteScroll, IonInfiniteScrollContent
+  IonBadge, IonList, ModalController, IonInfiniteScroll, IonInfiniteScrollContent,
+  IonInput, IonTextarea
 } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
@@ -26,6 +27,7 @@ import {
 import { ArticulosService } from '../../core/services/articulos.service';
 import { OrdenService } from '../../core/services/orden.service';
 import { DescuentoService, Promocion } from '../../core/services/descuento.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Cliente } from '../../shared/interfaces/cliente.interface';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
@@ -60,7 +62,9 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
     IonBadge, 
     IonList,
     IonInfiniteScroll,
-    IonInfiniteScrollContent
+    IonInfiniteScrollContent,
+    IonInput,
+    IonTextarea
   ]
 })
 export class CrritoPage implements OnInit {
@@ -73,12 +77,15 @@ export class CrritoPage implements OnInit {
   private articulosService = inject(ArticulosService);
   private ordenService = inject(OrdenService);
   private descuentoService = inject(DescuentoService);
+  private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
 
   articulos: any[] = [];
   carrito: any[] = [];
   total: number = 0;
+  notasOrden: string = '';
+  fechaEntregaEstimada: string = '';
   promocionesVigentes: Promocion[] = [];
   
   // Parámetros para la paginación y búsqueda real en BD
@@ -312,15 +319,18 @@ export class CrritoPage implements OnInit {
     
     if (!this.validarStock()) return;
 
-    // Obtener los datos del operador logueado desde localStorage
+    // Obtener los datos del operador y sucursal logueados
     const usuarioLogueado = JSON.parse(localStorage.getItem('usuario') || '{}');
-    const idOperador = usuarioLogueado.id || usuarioLogueado.id_usuario || 1;
+    const idOperador = usuarioLogueado.id_operador || usuarioLogueado.id || usuarioLogueado.id_usuario || 1;
+    const idSucursal = this.authService.obtenerSucursalActual() || usuarioLogueado.id_sucursal || 'HL01';
 
     const orden = {
-      id_sucursal: 'HL01',
+      id_sucursal: idSucursal,
       id_cliente: this.cliente?.id_cliente || 1,
-      id_operador: idOperador, // 👈 Enviamos el ID real del operador
+      id_operador: idOperador,
       folio_rx: this.folioRx || null,
+      notas: this.notasOrden?.trim() || null,
+      fecha_entrega_estimada: this.fechaEntregaEstimada?.trim() || null,
       total: this.total,
       detalle: this.carrito.map(i => ({
         id_articulo: i.id_articulo,
@@ -331,10 +341,14 @@ export class CrritoPage implements OnInit {
 
     this.ordenService.crearOrden(orden).subscribe({
       next: (res: any) => {
-        const folioGenerado = res?.folio || res?.data?.folio || 'ORD-HL01-' + Date.now();
+        const folioGenerado = res?.folio || res?.data?.folio || `ORD-${idSucursal}-${Date.now()}`;
         
-        // 📄 1. LLAMADA AL BACKEND: Usamos la función del servicio para abrir el PDF oficial con "Atendió:"
-        this.ordenService.descargarTicketPDF(folioGenerado);
+        // Abrir PDF oficial en formato pre-cortado de 3 talones (21.6 × 11.2 cm)
+        this.ordenService.descargarTicketPDF(folioGenerado, {
+          folioRx: this.folioRx || null,
+          notas: this.notasOrden?.trim() || null,
+          entrega: this.fechaEntregaEstimada?.trim() || null
+        });
 
         // 2. Limpiamos carrito y cerramos el modal
         const respuestaSalida = {

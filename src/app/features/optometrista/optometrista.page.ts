@@ -17,6 +17,7 @@ import { Cliente } from '../../shared/interfaces/cliente.interface';
 import { ClienteFormComponent } from '../../shared/components/cliente-form/cliente-form.component';
 import { FormularioRecetaComponent } from '../../shared/components/formulario-receta/formulario-receta.component';
 import { AuthService } from 'src/app/core/services/auth.service';
+import { ImpresionService } from '../../core/services/impresion.service';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
 @Component({
@@ -37,6 +38,7 @@ export class OptometristaPage {
   private alertCtrl = inject(AlertController);
   private clienteService = inject(ClienteService); 
   private authService = inject(AuthService);
+  private impresionService = inject(ImpresionService);
 
   public pacienteSeleccionado: any = null;
   public resultadosBusqueda: Cliente[] = []; 
@@ -111,7 +113,7 @@ export class OptometristaPage {
     const { data, role } = await modal.onWillDismiss();
 
     if (role === 'confirm') {
-      this.mostrarAlertaExito();
+      await this.mostrarAlertaExito(data?.folio);
       this.pacienteSeleccionado = null;
       this.resultadosBusqueda = []; 
     }
@@ -155,11 +157,28 @@ export class OptometristaPage {
     this.resultadosBusqueda = [];
   }
 
-  async mostrarAlertaExito() {
+  async mostrarAlertaExito(folioRx?: string) {
+    const puedeImprimir = Boolean(folioRx) && this.impresionService.puedeImprimirRecetaMedica();
+    const buttons: any[] = [];
+
+    if (puedeImprimir && folioRx) {
+      buttons.push({
+        text: 'Imprimir Receta (PDF)',
+        handler: () => {
+          this.impresionService.imprimirRecetaMedica(folioRx).subscribe({
+            error: (err) => console.error('[Optometrista] Error al imprimir receta médica:', err)
+          });
+        }
+      });
+    }
+    buttons.push({ text: 'Cerrar', role: 'cancel' });
+
     const alert = await this.alertCtrl.create({
       header: '¡Consulta Guardada!',
-      message: 'La receta clínica (Rx) fue guardada en MySQL de manera exitosa y está lista en mostrador.',
-      buttons: ['Excelente'],
+      message: folioRx
+        ? `La receta clínica (${folioRx}) fue guardada correctamente y está lista en mostrador.`
+        : 'La receta clínica (Rx) fue guardada en MySQL de manera exitosa y está lista en mostrador.',
+      buttons,
     });
     await alert.present();
   }
@@ -190,7 +209,7 @@ export class OptometristaPage {
           const { data, role } = await modal.onWillDismiss();
 
           if (role === 'confirm') {
-            this.mostrarAlertaExito();
+            await this.mostrarAlertaExito(data?.folio);
             this.pacienteSeleccionado = null;
             this.resultadosBusqueda = [];
           }
