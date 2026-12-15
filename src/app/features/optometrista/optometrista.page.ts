@@ -118,7 +118,9 @@ export class OptometristaPage {
   }
 
   /**
-   * 🔍 BUSCADOR EN TIEMPO REAL: Conexión con ClienteService
+   * Ejecuta una búsqueda de pacientes en tiempo real contra `ClienteService`.
+   *
+   * @param event - Evento emitido por el componente `ion-searchbar`.
    */
   buscarPacienteExistente(event: any) {
     const query = event.detail?.value || event.target?.value || '';
@@ -132,12 +134,11 @@ export class OptometristaPage {
 
     this.clienteService.buscarClientes(query).subscribe({
       next: (response: any) => {
-        console.log('Pacientes encontrados en gabinete:', response);
         this.resultadosBusqueda = response && response.data ? response.data : (Array.isArray(response) ? response : []);
         this.cargando = false;
       },
       error: (err: any) => {
-        console.error('Error al realizar búsqueda en gabinete:', err);
+        console.error('[Optometrista] Error al realizar búsqueda en gabinete:', err);
         this.resultadosBusqueda = [];
         this.cargando = false;
       }
@@ -145,12 +146,13 @@ export class OptometristaPage {
   }
 
   /**
-   * 🎯 Selecciona un paciente de la lista de resultados
+   * Asigna el paciente seleccionado para iniciar o continuar su consulta refractiva.
+   *
+   * @param paciente - Registro del paciente elegido en los resultados de búsqueda.
    */
   seleccionarPaciente(paciente: Cliente) {
-    console.log('Paciente seleccionado para consulta:', paciente);
     this.pacienteSeleccionado = paciente;
-    this.resultadosBusqueda = []; 
+    this.resultadosBusqueda = [];
   }
 
   async mostrarAlertaExito() {
@@ -163,7 +165,8 @@ export class OptometristaPage {
   }
 
   /**
-   * 🔄 EDITAR ÚLTIMA RECETA (Evolución Clínica sin sobreescribir)
+   * Recupera la última receta clínica (RX) del paciente para precargarla como plantilla
+   * de evolución en una nueva consulta sin sobrescribir registros históricos.
    */
   async editarUltimaReceta() {
     if (!this.pacienteSeleccionado || !this.pacienteSeleccionado.id_cliente) return;
@@ -208,7 +211,8 @@ export class OptometristaPage {
   }
 
   /**
-   * 🕒 VER HISTORIAL CLÍNICO Y MATERIALES
+   * Consulta y presenta en modal el historial clínico (graduaciones) y comercial
+   * (materiales adquiridos) del paciente seleccionado.
    */
   verHistorialClinico() {
     if (!this.pacienteSeleccionado || !this.pacienteSeleccionado.id_cliente) return;

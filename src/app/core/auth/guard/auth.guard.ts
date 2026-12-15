@@ -1,22 +1,28 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from '../../services/auth.service'; // <-- REVISA ESTA RUTA DE AQUÍ
 import { map, take } from 'rxjs/operators';
+import { AuthService } from '../../services/auth.service';
 
+/**
+ * Guardia de rutas que verifica si el operador mantiene una sesión autenticada activa.
+ * En caso contrario redirige al inicio de sesión conservando la URL de retorno.
+ *
+ * @param route - Instantánea de la ruta solicitada.
+ * @param state - Estado del enrutador con la URL destino.
+ * @returns Observable booleano que autoriza o bloquea la activación de la ruta.
+ */
 export const authGuard: CanActivateFn = (route, state) => {
-  // Forzamos explícitamente el tipo de la variable para que TypeScript no tenga dudas
-  const authService: AuthService = inject(AuthService); 
+  const authService: AuthService = inject(AuthService);
   const router = inject(Router);
 
-  return authService.isAuthenticated$.pipe( // <-- Ojo: usamos 'isAuthenticated$' que es el Observable
+  return authService.isAuthenticated$.pipe(
     take(1),
     map((isAuth) => {
       if (isAuth) {
         return true;
-      } else {
-        router.navigate(['/login'], { queryParams: { returnUrl: state.url } });
-        return false;
       }
+      router.navigate(['/login'], { queryParams: { returnUrl: state.url } });
+      return false;
     })
   );
 };

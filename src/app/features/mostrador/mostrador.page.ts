@@ -469,6 +469,12 @@ export class MostradorPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
+  /**
+   * Solicita confirmación del operador para registrar la recepción física de mercancía
+   * en un traslado inter-sucursal, sumando las unidades al inventario local.
+   *
+   * @param solicitud - Registro de la solicitud de traslado en estatus `ACEPTADA`.
+   */
   async confirmarRecepcion(solicitud: SolicitudTraslado) {
     const alert = await this.alertCtrl.create({
       header: 'Confirmar Recepción de Mercancía',
@@ -495,6 +501,12 @@ export class MostradorPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
+  /**
+   * Consulta los metadatos de un traslado autorizado y construye en cliente la ficha
+   * oficial de salida en formato PDF carta mediante jsPDF, habilitando impresión automática.
+   *
+   * @param idSolicitud - Identificador único de la solicitud de traslado.
+   */
   descargarFichaSalidaPDF(idSolicitud: number) {
     this.trasladoService.obtenerFichaSalida(idSolicitud).subscribe({
       next: (res) => {

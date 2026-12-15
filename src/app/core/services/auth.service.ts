@@ -50,10 +50,14 @@ export class AuthService {
     return this.initPromise;
   }
 
-  // =====================
-  // LOGIN & LOGOUT
-  // =====================
-
+  /**
+   * Autentica al operador contra `/api/auth/login`, normaliza roles y nombres,
+   * almacena el JWT exclusivamente en Capacitor Preferences (OWASP A02) y actualiza
+   * los estados reactivos de sesión.
+   *
+   * @param credenciales - Credenciales de acceso (`usuario`, `password`, `sucursal_actual`).
+   * @returns Observable con la respuesta de autenticación del servidor.
+   */
   login(credenciales: any): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credenciales).pipe(
       tap(async (response: any) => {
@@ -108,10 +112,10 @@ export class AuthService {
     }
   }
 
-  // =====================
-  // INICIALIZACIÓN Y PERSISTENCIA
-  // =====================
-
+  /**
+   * Restaura una sesión persistida en Capacitor Preferences verificando que el token
+   * exista y no esté expirado; en caso contrario limpia el estado local silenciosamente.
+   */
   private async checkToken() {
     try {
       const token = await this.getTokenAsync();
@@ -146,18 +150,30 @@ export class AuthService {
     return value;
   }
 
+  /**
+   * Evalúa si un JWT ya superó su marca de expiración (`exp`) comparando en segundos UNIX.
+   *
+   * @param token - Cadena JWT codificada en Base64URL.
+   * @returns `true` si el token está expirado o malformado.
+   */
   private isTokenExpired(token: string): boolean {
     const payload = this.decodePayload(token);
-    if (!payload || !payload.exp) return true; 
+    if (!payload || !payload.exp) return true;
     const now = Math.floor(Date.now() / 1000);
     return payload.exp < now;
   }
 
+  /**
+   * Decodifica el segmento payload (parte central) de un token JWT sin validar firma.
+   *
+   * @param token - Token JWT completo (`header.payload.signature`).
+   * @returns Objeto JSON decodificado o `null` si ocurre un error de formato.
+   */
   private decodePayload(token: string): any {
     try {
       const payload = token.split('.')[1];
       return JSON.parse(atob(payload));
-    } catch (e) {
+    } catch {
       return null;
     }
   }

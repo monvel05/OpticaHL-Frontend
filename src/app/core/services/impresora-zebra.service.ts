@@ -12,8 +12,11 @@ export class ImpresoraZebraService {
   constructor(private http: HttpClient) {}
 
   /**
-   * Genera el código ZPL para una etiqueta estándar de óptica
-   * Tamaño típico: 50mm x 25mm
+   * Genera el bloque ZPL para una etiqueta estándar de óptica (50 mm x 25 mm)
+   * con nombre comercial, descripción recortada, color, código de barras y precio.
+   *
+   * @param producto - Artículo del catálogo a etiquetar.
+   * @returns Secuencia de comandos ZPL normalizada sin sangría sobrante.
    */
   generarZPL(producto: any): string {
     return `
@@ -25,24 +28,24 @@ export class ImpresoraZebraService {
       ^FO30,120^BCN,40,Y,N,N^FD${producto.codigo}^FS
       ^FO30,190^A0N,30,30^FD$${producto.precio_venta}^FS
       ^XZ
-    `.replace(/^\s+/gm, ''); // Limpiamos espacios en blanco extra
+    `.replace(/^\s+/gm, '');
   }
 
   /**
-   * Envía el código ZPL crudo a la aplicación Zebra Browser Print local
+   * Envía el código ZPL en texto plano al agente local Zebra Browser Print.
+   *
+   * @param producto - Datos del producto cuya etiqueta se imprimirá.
+   * @returns Observable con la respuesta en texto del servicio local de impresión.
    */
   imprimirEtiqueta(producto: any): Observable<any> {
     const zplCode = this.generarZPL(producto);
-    
-    // Para probar visualmente el código ZPL puedes copiar lo que sale en consola
-    // y pegarlo en http://labelary.com/viewer.html
-    console.log('Código ZPL a imprimir:', zplCode);
 
-    // Se envía como texto plano
     return this.http.post(this.zebraUrl, zplCode, { responseType: 'text' }).pipe(
-      catchError(error => {
-        console.error('Error al contactar con Zebra Browser Print. ¿Está abierto en la PC?', error);
-        return throwError(() => new Error('No se pudo conectar con la impresora. Verifica que Zebra Browser Print esté en ejecución.'));
+      catchError((error) => {
+        console.error('[ImpresoraZebra] Error al contactar con Zebra Browser Print:', error);
+        return throwError(
+          () => new Error('No se pudo conectar con la impresora. Verifica que Zebra Browser Print esté en ejecución.')
+        );
       })
     );
   }

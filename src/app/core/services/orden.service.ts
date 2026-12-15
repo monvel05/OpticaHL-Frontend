@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '@env';
 
@@ -8,14 +8,15 @@ import { environment } from '@env';
 })
 export class OrdenService {
   private http = inject(HttpClient);
-  // 🎯 Ruta base al backend en español: /api/ordenes
   private apiUrl = `${environment.apiUrl}/ordenes`;
 
-  // =====================
-  // CONSULTAS (GET)
-  // =====================
-
-  /** Obtener órdenes con filtros opcionales (fecha, estatus, paciente) */
+  /**
+   * Consulta el listado de órdenes aplicando filtros opcionales de rango de fechas,
+   * estatus comercial o identificador de paciente.
+   *
+   * @param filtros - Criterios de búsqueda opcionales.
+   * @returns Observable con las órdenes coincidentes.
+   */
   obtenerOrdenes(filtros?: any): Observable<any[]> {
     let params = new HttpParams();
     if (filtros) {
@@ -27,76 +28,96 @@ export class OrdenService {
     return this.http.get<any[]>(this.apiUrl, { params });
   }
 
-  /** Obtener el detalle de una orden específica por ID o Folio */
+  /**
+   * Obtiene el detalle completo de una orden por su identificador o folio.
+   *
+   * @param idOrFolio - ID numérico o folio de la orden.
+   * @returns Observable con la cabecera y detalle de la orden.
+   */
   getDetalle(idOrFolio: string | number): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/${idOrFolio}`);
   }
 
-  /** Obtener el detalle de una orden por su Folio de Óptica */
-  obtenerOrdenPorFolio(folio: string) {
+  /**
+   * Obtiene una orden específica desde el endpoint de caja por su folio.
+   *
+   * @param folio - Folio de la orden de óptica.
+   * @returns Observable con la información de cobro de la orden.
+   */
+  obtenerOrdenPorFolio(folio: string): Observable<any> {
     return this.http.get(`${this.apiUrl}/caja/orden/${folio}`);
   }
 
-  // =====================
-  // IMPRESIÓN / DESCARGA PDF
-  // =====================
-
-  /** 
-   * Descarga y abre la Nota de Venta / Orden de Trabajo en PDF
-   * enviando el operador detectado correctamente
+  /**
+   * Abre en una nueva pestaña la Nota de Venta / Orden de Trabajo en formato PDF,
+   * resolviendo el nombre del operador en sesión para reflejarlo en el comprobante.
+   *
+   * @param folio - Folio de la orden a imprimir.
    */
   descargarTicketPDF(folio: string): void {
-  const userStorage = localStorage.getItem('usuario') || localStorage.getItem('user') || '{}';
-  let usuarioData: any = {};
+    const userStorage = localStorage.getItem('usuario') || localStorage.getItem('user') || '{}';
+    let usuarioData: any = {};
 
-  try {
-    usuarioData = JSON.parse(userStorage);
-  } catch (e) {
-    usuarioData = {};
+    try {
+      usuarioData = JSON.parse(userStorage);
+    } catch {
+      usuarioData = {};
+    }
+
+    const nombreOperador =
+      usuarioData.nombre ||
+      usuarioData.nombre_completo ||
+      usuarioData.username ||
+      usuarioData.nombreUsuario ||
+      usuarioData.email ||
+      localStorage.getItem('nombre') ||
+      '';
+
+    const operadorParam = encodeURIComponent(nombreOperador);
+    const folioParam = encodeURIComponent(folio);
+    const urlPdf = `${this.apiUrl}/pdf/${folioParam}?operador=${operadorParam}`;
+
+    window.open(urlPdf, '_blank');
   }
 
-  // Buscamos en todas las propiedades posibles que suele devolver el backend
-  const nombreOperador =
-    usuarioData.nombre ||
-    usuarioData.nombre_completo ||
-    usuarioData.username ||
-    usuarioData.nombreUsuario ||
-    usuarioData.email ||
-    localStorage.getItem('nombre') ||
-    '';
-
-  console.log('Nombre detectado para enviar:', nombreOperador);
-
-  const operadorParam = encodeURIComponent(nombreOperador);
-  const folioParam = encodeURIComponent(folio);
-
-  const urlPdf = `${this.apiUrl}/pdf/${folioParam}?operador=${operadorParam}`;
-
-  window.open(urlPdf, '_blank');
-}
-
-  // =====================
-  // ACCIONES (POST / PUT)
-  // =====================
-
-  /** 
-   * Crear una nueva orden de óptica desde el Mostrador
+  /**
+   * Crea una nueva orden de venta desde el módulo de mostrador.
+   *
+   * @param ordenData - Payload con cliente, sucursal, total y artículos.
+   * @returns Observable con el folio generado.
    */
   crearOrden(ordenData: any): Observable<any> {
     return this.http.post<any>(this.apiUrl, ordenData);
   }
 
-  /** Modificar datos de una orden existente */
+  /**
+   * Actualiza los datos o estatus de una orden existente.
+   *
+   * @param orderId - Identificador o folio de la orden.
+   * @param updateData - Campos a modificar.
+   * @returns Observable con la confirmación del servidor.
+   */
   modificarOrden(orderId: number | string, updateData: any): Observable<any> {
     return this.http.put<any>(`${this.apiUrl}/${orderId}`, updateData);
   }
 
-  /** Registrar un abono o pago a la orden */
+  /**
+   * Registra un abono o liquidación contra la orden indicada.
+   *
+   * @param orderId - Identificador o folio de la orden.
+   * @param pagoData - Monto, método de pago y sucursal.
+   * @returns Observable con la respuesta del registro de pago.
+   */
   registrarPago(orderId: number | string, pagoData: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/${orderId}/pay`, pagoData);
   }
 
-  /** Cancelar una orden */
+  /**
+   * Cancela una orden existente y solicita el reintegro de inventario y devolución en caja.
+   *
+   * @param orderId - Identificador o folio de la orden a cancelar.
+   * @returns Observable con el resultado de la cancelación.
+   */
   cancelarOrden(orderId: number | string): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/${orderId}/cancel`, {});
   }

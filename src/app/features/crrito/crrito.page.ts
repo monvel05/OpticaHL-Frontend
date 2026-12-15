@@ -156,7 +156,13 @@ export class CrritoPage implements OnInit {
     });
   }
 
-  // 🏷️ Calcula si aplica promoción
+  /**
+   * Evalúa la jerarquía de promociones vigentes sobre un producto aplicando
+   * prioridad descendente: 1) Producto específico, 2) Categoría, 3) Promoción global.
+   *
+   * @param prod - Artículo sobre el cual se calcula el precio final.
+   * @returns Objeto con `precioFinal` ya descontado y `porcentaje` aplicado.
+   */
   calcularDescuentoProducto(prod: any): { precioFinal: number; porcentaje: number } {
     const precioBase = Number(prod.precio_venta || prod.precio || 0);
     if (!this.promocionesVigentes || this.promocionesVigentes.length === 0) {
@@ -294,6 +300,10 @@ export class CrritoPage implements OnInit {
     return true;
   }
 
+  /**
+   * Valida existencias, persiste la orden de venta en el backend vinculando el operador
+   * y una receta (`folioRx`) opcional, abre el comprobante PDF y devuelve el resumen al modal padre.
+   */
   guardarOrden() {
     if (this.carrito.length === 0) {
       alert('El carrito está vacío. Agrega productos antes de continuar.');

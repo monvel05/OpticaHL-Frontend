@@ -66,11 +66,11 @@ export class HistorialOrdenComponent implements OnInit {
     this.estructurarHistorial();
   }
 
+  /**
+   * Normaliza las distintas estructuras de entrada (`historialRaw` heredado o listas
+   * separadas) en filas homogéneas de graduaciones clínicas (OD/OI) y materiales comprados.
+   */
   estructurarHistorial() {
-    console.log('📜 Clínico recibido:', this.historialClinico);
-    console.log('📦 Materiales recibidos:', this.historialMateriales);
-
-    // 🛡️ Si el componente recibió la estructura `historialRaw` en lugar de las listas separadas:
     if (this.historialRaw) {
       if (this.historialRaw.clinico || this.historialRaw.materiales) {
         this.historialClinico = this.historialRaw.clinico || [];
@@ -83,9 +83,8 @@ export class HistorialOrdenComponent implements OnInit {
       }
     }
 
-    // 🎯 Normalización de datos clínicos para el formato de tabla en HTML
     if (Array.isArray(this.historialClinico) && this.historialClinico.length > 0) {
-      this.historialClinico = this.historialClinico.map(consulta => ({
+      this.historialClinico = this.historialClinico.map((consulta) => ({
         folio: consulta.folio || consulta.folio_orden || 'S/F',
         fecha_emision: consulta.fecha_emision || consulta.fecha || consulta.created_at,
         observaciones: consulta.observaciones || consulta.notas || null,
@@ -99,9 +98,6 @@ export class HistorialOrdenComponent implements OnInit {
         oi_adicion: consulta.oi_adicion ?? consulta.oi?.adicion ?? '-'
       }));
     }
-
-    console.log('✅ Historial Clínico procesado:', this.historialClinico);
-    console.log('✅ Historial Materiales procesado:', this.historialMateriales);
   }
 
   cerrarModal() {
