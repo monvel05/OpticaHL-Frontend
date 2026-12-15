@@ -562,15 +562,18 @@ export class MostradorPage implements OnInit, OnDestroy {
         doc.text(`Tel: ${f.sucursal_origen_telefono || 'N/A'}`, 18, 80);
         doc.text(`Autorizó: ${f.operador_autoriza || 'Encargado'}`, 18, 86);
 
-        // Destino
+        // Destino (restablecer color de relleno porque doc.text() en jsPDF sobreescribe el fillColor)
+        doc.setDrawColor(200, 200, 200);
+        doc.setFillColor(248, 250, 252);
         doc.rect(112, 56, 90, 34, 'FD');
+        doc.setTextColor(33, 37, 41);
         doc.setFont('Helvetica', 'bold');
         doc.text('SUCURSAL DE DESTINO (RECIBE):', 116, 62);
         doc.setFont('Helvetica', 'normal');
-        doc.text(`${f.sucursal_destino_nombre} (${f.sucursal_destino_id})`, 116, 68);
-        doc.text(`Dir: ${f.sucursal_destino_direccion || 'N/A'}`, 116, 74);
-        doc.text(`Tel: ${f.sucursal_destino_telefono || 'N/A'}`, 116, 80);
-        doc.text(`Solicitó: ${f.operador_solicita || 'Mostrador'}`, 116, 86);
+        doc.text(`${f.sucursal_destino_nombre} (${f.sucursal_destino_id})`, 116, 68, { maxWidth: 82 });
+        doc.text(`Dir: ${f.sucursal_destino_direccion || 'N/A'}`, 116, 74, { maxWidth: 82 });
+        doc.text(`Tel: ${f.sucursal_destino_telefono || 'N/A'}`, 116, 80, { maxWidth: 82 });
+        doc.text(`Solicitó: ${f.operador_solicita || 'Mostrador'}`, 116, 86, { maxWidth: 82 });
 
         // TABLA DE ARTÍCULOS
         doc.setFillColor(226, 232, 240);

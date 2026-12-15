@@ -40,8 +40,16 @@ jobs:
 
       - name: Sincronizar artefactos hacia Amazon S3
         run: |
-          echo "Sincronizando directorio www/ con S3..."
-          aws s3 sync www/ s3://${{ secrets.S3_BUCKET_NAME }} --delete
+          echo "Sincronizando assets con caché inmutable hacia S3..."
+          aws s3 sync www/ s3://${{ secrets.S3_BUCKET_NAME }} \
+            --delete \
+            --exclude "index.html" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          echo "Subiendo index.html sin caché para evitar desfase de chunks..."
+          aws s3 cp www/index.html s3://${{ secrets.S3_BUCKET_NAME }}/index.html \
+            --cache-control "no-cache, no-store, must-revalidate" \
+            --content-type "text/html; charset=utf-8"
 
       - name: Invalidar Caché en CloudFront
         run: |
