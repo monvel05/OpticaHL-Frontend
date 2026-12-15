@@ -78,10 +78,13 @@ export class AuthService {
           // Guardar caché en memoria
           this.currentToken = response.token;
           
-          // Persistencia en Capacitor
+          // Persistencia segura del JWT solo en Capacitor Preferences (nunca en localStorage - OWASP A02)
           await Preferences.set({ key: 'auth_token', value: response.token });
           await Preferences.set({ key: 'usuario', value: JSON.stringify(usuarioLogueado) });
-          try { localStorage.setItem('auth_token', response.token); localStorage.setItem('usuario', JSON.stringify(usuarioLogueado)); } catch (_) {}
+          try {
+            localStorage.removeItem('auth_token');
+            localStorage.setItem('usuario', JSON.stringify(usuarioLogueado));
+          } catch (_) {}
           
           // Actualizar estados reactivos
           this.currentUserSubject.next(usuarioLogueado);
@@ -122,7 +125,10 @@ export class AuthService {
         parsedUsuario.usuario_login = parsedUsuario.usuario_login || parsedUsuario.usuario;
         parsedUsuario.usuario = parsedUsuario.usuario || parsedUsuario.usuario_login;
 
-        try { localStorage.setItem('usuario', JSON.stringify(parsedUsuario)); } catch (_) {}
+        try {
+          localStorage.removeItem('auth_token');
+          localStorage.setItem('usuario', JSON.stringify(parsedUsuario));
+        } catch (_) {}
         this.currentUserSubject.next(parsedUsuario);
         this.authState.next(true);
       } else {
