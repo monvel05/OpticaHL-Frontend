@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
     <ion-title style="font-weight: 700;">
-      {{ modoSeleccion ? 'Seleccionar / Gestionar Marca' : 'Catálogo de Marcas & Proveedores' }}
+      {{ modoSeleccion ? 'Seleccionar / Gestionar Marca' : 'Catálogo de Marcas' }}
     </ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="cargarDatos()" title="Refrescar">
@@ -19,12 +19,12 @@
       <ion-searchbar
         [(ngModel)]="busqueda"
         (ionInput)="onBuscarChange()"
-        placeholder="Buscar marca o proveedor..."
+        placeholder="Buscar marca..."
         [debounce]="300"
         style="flex: 1; --background: white; --color: #1e293b; --placeholder-color: #64748b; border-radius: 8px;">
       </ion-searchbar>
       
-      @if (!mostrandoFormulario) {
+      @if (!mostrandoFormulario && puedeGestionar) {
         <ion-button fill="solid" color="success" (click)="abrirCrear()" style="font-weight: bold; white-space: nowrap;">
           <ion-icon slot="start" name="add-outline"></ion-icon>
           Nueva Marca
@@ -189,14 +189,16 @@
                   </ion-button>
                 }
               </div>
-              <div style="display: flex; gap: 4px;">
-                <ion-button fill="clear" color="primary" size="small" (click)="abrirEditar(m)" title="Editar marca">
-                  <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-                </ion-button>
-                <ion-button fill="clear" color="danger" size="small" (click)="confirmarEliminar(m)" title="Desactivar marca">
-                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                </ion-button>
-              </div>
+              @if (puedeGestionar) {
+                <div style="display: flex; gap: 4px;">
+                  <ion-button fill="clear" color="primary" size="small" (click)="abrirEditar(m)" title="Editar marca">
+                    <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+                  </ion-button>
+                  <ion-button fill="clear" color="danger" size="small" (click)="confirmarEliminar(m)" title="Desactivar marca">
+                    <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                  </ion-button>
+                </div>
+              }
             </div>
           </div>
         }

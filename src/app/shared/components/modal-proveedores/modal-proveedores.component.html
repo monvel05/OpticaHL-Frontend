@@ -1,0 +1,108 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title style="font-weight: 700;">Catálogo de Proveedores</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarProveedores()" title="Refrescar">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-button (click)="cerrar()">
+        <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar color="primary">
+    <div style="display: flex; gap: 8px; padding: 4px 12px; align-items: center;">
+      <ion-searchbar
+        [(ngModel)]="busqueda"
+        (ionInput)="cargarProveedores()"
+        placeholder="Buscar proveedor..."
+        [debounce]="300"
+        style="flex: 1; --background: white; --color: #1e293b; --placeholder-color: #64748b; border-radius: 8px;">
+      </ion-searchbar>
+
+      @if (puedeGestionar) {
+        <ion-button fill="solid" color="success" (click)="abrirCrear()" style="font-weight: bold; white-space: nowrap;">
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          Nuevo Proveedor
+        </ion-button>
+      }
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" color="light">
+  @if (cargando) {
+    <div class="ion-text-center ion-padding" style="margin-top: 40px;">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p style="color: #64748b; font-size: 14px; margin-top: 8px;">Cargando catálogo de proveedores...</p>
+    </div>
+  } @else if (proveedores.length === 0) {
+    <div class="ion-text-center ion-padding" style="margin-top: 60px;">
+      <ion-icon name="business-outline" style="font-size: 56px; color: #94a3b8;"></ion-icon>
+      <h3 style="color: #334155; font-weight: 600;">No se encontraron proveedores</h3>
+      @if (puedeGestionar) {
+        <p style="color: #64748b; font-size: 14px;">Registra un proveedor con el botón "Nuevo Proveedor".</p>
+      }
+    </div>
+  } @else {
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <span style="font-size: 13px; color: #64748b; font-weight: 500;">
+        Total de proveedores activos: <strong>{{ proveedores.length }}</strong>
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;">
+      @for (p of proveedores; track p.id_proveedor) {
+        <div style="background: white; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+              <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">
+                {{ p.razon_social || p.nombre }}
+              </h4>
+              <ion-badge color="light" style="color: #475569; font-size: 11px; padding: 3px 6px;">
+                #{{ p.id_proveedor }}
+              </ion-badge>
+            </div>
+
+            <div style="margin-top: 6px; font-size: 12px; color: #64748b;">
+              Tipo: <strong>{{ p.tipo_cliente || 'Negocio' }}</strong>
+            </div>
+
+            @if (p.tel_negocio || p.celular || p.telefono) {
+              <div style="margin-top: 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #334155;">
+                <ion-icon name="call-outline" style="color: #0284c7;"></ion-icon>
+                <span>{{ p.tel_negocio || p.celular || p.telefono }}</span>
+              </div>
+            }
+
+            @if (p.email) {
+              <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #475569;">
+                <ion-icon name="mail-outline" style="color: #10b981;"></ion-icon>
+                <span>{{ p.email }}</span>
+              </div>
+            }
+
+            @if (p.domicilio || p.localidad) {
+              <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b;">
+                <ion-icon name="location-outline" style="color: #f59e0b;"></ion-icon>
+                <span>{{ p.domicilio }}{{ p.domicilio && p.localidad ? ', ' : '' }}{{ p.localidad }}</span>
+              </div>
+            }
+          </div>
+
+          @if (puedeGestionar) {
+            <div style="display: flex; justify-content: flex-end; gap: 4px; margin-top: 12px; padding-top: 8px; border-top: 1px solid #f1f5f9;">
+              <ion-button fill="clear" color="primary" size="small" (click)="abrirEditar(p)" title="Editar proveedor">
+                <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+              </ion-button>
+              <ion-button fill="clear" color="danger" size="small" (click)="confirmarEliminar(p)" title="Desactivar proveedor">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</ion-content>

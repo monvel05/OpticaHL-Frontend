@@ -16,6 +16,7 @@ import {
 } from 'ionicons/icons';
 import { MarcaService, Marca } from 'src/app/core/services/marca.service';
 import { ProveedoresService, Proveedor } from 'src/app/core/services/proveedores.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 
 @Component({
   selector: 'app-modal-marcas',
@@ -38,10 +39,12 @@ export class ModalMarcasComponent implements OnInit {
   private modalCtrl = inject(ModalController);
   private marcaService = inject(MarcaService);
   private proveedoresService = inject(ProveedoresService);
+  private authService = inject(AuthService);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
   private cdr = inject(ChangeDetectorRef);
 
+  public puedeGestionar: boolean = false;
   public marcas: Marca[] = [];
   public proveedores: Proveedor[] = [];
   public cargando: boolean = false;
@@ -66,6 +69,7 @@ export class ModalMarcasComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.puedeGestionar = this.authService.tieneRolesPermitidos(['ADMINISTRADOR', 'INVENTARIO']);
     this.cargarDatos();
   }
 
