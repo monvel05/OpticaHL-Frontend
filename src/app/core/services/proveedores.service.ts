@@ -50,6 +50,10 @@ export class ProveedoresService {
     return this.http.post(`${this.API}/proveedores`, proveedor);
   }
 
+  desactivarProveedor(id: number): Observable<any> {
+    return this.http.put(`${this.API}/proveedores/${id}/desactivar`, {});
+  }
+
   // ==================== COMPRAS Y VALES ====================
 
   guardarCompra(compra: any, items: any[]): Observable<any> {
