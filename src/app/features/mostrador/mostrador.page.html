@@ -289,6 +289,9 @@
             <ion-segment-button value="ACEPTADA">
               <ion-label>Aceptadas</ion-label>
             </ion-segment-button>
+            <ion-segment-button value="EN_CAMINO">
+              <ion-label>En Camino</ion-label>
+            </ion-segment-button>
             <ion-segment-button value="RECIBIDA">
               <ion-label>Recibidas</ion-label>
             </ion-segment-button>
@@ -365,19 +368,29 @@
                           </span>
                         }
                       } @else if (sol.estatus === 'ACEPTADA') {
+                        @if (esOrigen) {
+                          <span style="font-size: 12px; color: #0284c7; font-weight: 600; margin-right: auto;">
+                            📦 Aceptado y descontado. Prepara el envío y marca "En Camino".
+                          </span>
+                        } @else if (esDestino) {
+                          <span style="font-size: 12px; color: #d97706; font-style: italic; margin-right: auto;">
+                            📦 Aceptado en {{ sol.sucursal_origen }}. Esperando despacho o confirmación de llegada.
+                          </span>
+                        }
+                      } @else if (sol.estatus === 'EN_CAMINO') {
                         @if (esDestino) {
                           <span style="font-size: 12px; color: #16a34a; font-weight: 600; margin-right: auto;">
-                            📦 Producto en tránsito. Confirma al recibirlo físicamente:
+                            🚚 Producto en camino hacia tu sucursal. Confirma al recibirlo físicamente:
                           </span>
                         } @else if (esOrigen) {
                           <span style="font-size: 12px; color: #475569; font-style: italic; margin-right: auto;">
-                            🚚 Traspaso aceptado y descontado. Esperando recepción en destino.
+                            🚚 En camino hacia {{ sol.sucursal_destino }}. Esperando recepción en destino.
                           </span>
                         }
                       }
 
-                      <!-- Si la solicitud está PENDIENTE y somos el origen o admin: Aceptar/Rechazar -->
-                      @if (sol.estatus === 'PENDIENTE' && (esOrigen || esAdmin)) {
+                      <!-- Si la solicitud está PENDIENTE y somos el origen o admin (cuando no somos destino): Aceptar/Rechazar -->
+                      @if (sol.estatus === 'PENDIENTE' && (esOrigen || (esAdmin && !esDestino))) {
                         <ion-button fill="outline" color="danger" size="small" (click)="responderTraspaso(sol, 'RECHAZAR')">
                           Rechazar
                         </ion-button>
@@ -387,19 +400,35 @@
                         </ion-button>
                       }
 
-                      <!-- Si ya fue ACEPTADA y somos el destino o admin: Confirmar Recepción -->
-                      @if (sol.estatus === 'ACEPTADA' && (esDestino || esAdmin)) {
-                        <ion-button color="primary" size="small" (click)="confirmarRecepcion(sol)" style="font-weight: bold;">
-                          <ion-icon slot="start" name="checkmark-outline"></ion-icon>
-                          Confirmar Recepción Físico
+                      <!-- Si está ACEPTADA y somos el origen: Marcar En Camino -->
+                      @if (sol.estatus === 'ACEPTADA' && (esOrigen || (esAdmin && !esDestino))) {
+                        <ion-button color="warning" size="small" (click)="marcarEnCamino(sol)" style="font-weight: bold;">
+                          <ion-icon slot="start" name="swap-horizontal-outline"></ion-icon>
+                          Marcar En Camino
                         </ion-button>
                       }
 
-                      <!-- Imprimir / Ver Ficha de Salida si fue Aceptada o Recibida -->
-                      @if (sol.estatus === 'ACEPTADA' || sol.estatus === 'RECIBIDA') {
+                      <!-- Confirmar Recepción SOLO en la sucursal destino que lo solicitó -->
+                      @if ((sol.estatus === 'ACEPTADA' || sol.estatus === 'EN_CAMINO') && esDestino) {
+                        <ion-button color="primary" size="small" (click)="confirmarRecepcion(sol)" style="font-weight: bold;">
+                          <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+                          Confirmar Recepción Física
+                        </ion-button>
+                      }
+
+                      <!-- Imprimir / Ver Ficha de Salida -->
+                      @if (sol.estatus === 'ACEPTADA' || sol.estatus === 'EN_CAMINO' || sol.estatus === 'RECIBIDA') {
                         <ion-button fill="outline" color="dark" size="small" (click)="descargarFichaSalidaPDF(sol.id_solicitud)">
                           <ion-icon slot="start" name="download-outline"></ion-icon>
                           Ficha de Salida (PDF)
+                        </ion-button>
+                      }
+
+                      <!-- Imprimir / Ver Ficha de Entrada cuando ya fue recibida -->
+                      @if (sol.estatus === 'RECIBIDA') {
+                        <ion-button fill="outline" color="success" size="small" (click)="descargarFichaEntradaPDF(sol.id_solicitud)">
+                          <ion-icon slot="start" name="download-outline"></ion-icon>
+                          Ficha de Entrada (PDF)
                         </ion-button>
                       }
                     </div>

@@ -120,6 +120,18 @@ export class InventarioService {
     return this.http.post<any>(this.URL_ARTICULOS, articulo);
   }
 
+  obtenerSiguienteCodigo(params: { id_marca?: number | null; marca?: string; prefijo?: string; categoria?: string }): Observable<{ success: boolean; prefijo: string; siguiente_numero: number; codigo: string }> {
+    const query: any = {};
+    if (params.id_marca) query.id_marca = String(params.id_marca);
+    if (params.marca) query.marca = params.marca;
+    if (params.prefijo) query.prefijo = params.prefijo;
+    if (params.categoria) query.categoria = params.categoria;
+    return this.http.get<{ success: boolean; prefijo: string; siguiente_numero: number; codigo: string }>(
+      `${this.URL_ARTICULOS}/siguiente-codigo`,
+      { params: query }
+    );
+  }
+
   actualizarArticulo(id: number, articulo: any): Observable<any> {
     return this.http.put<any>(`${this.URL_ARTICULOS}/${id}`, articulo);
   }

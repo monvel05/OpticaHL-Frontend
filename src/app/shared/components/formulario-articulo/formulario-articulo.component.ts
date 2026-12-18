@@ -17,9 +17,11 @@ import {
 } from '@ionic/angular/standalone';
 import { SelectorEntidadComponent } from '../selector-entidad/selector-entidad.component';
 import { ModalMarcasComponent } from '../modal-marcas/modal-marcas.component';
+import { ProveedorModalComponent } from '../proveedor-modal/proveedor-modal.component';
 
 import { InventarioService } from 'src/app/core/services/inventario.service';
 import { MarcaService } from 'src/app/core/services/marca.service';
+import { ProveedoresService } from 'src/app/core/services/proveedores.service';
 import { addIcons } from 'ionicons';
 import {
   barcodeOutline,
@@ -79,6 +81,7 @@ export class FormularioArticuloComponent implements OnInit {
   private modalCtrl = inject(ModalController);
   private inventarioService = inject(InventarioService);
   private marcaService = inject(MarcaService);
+  private proveedoresService = inject(ProveedoresService);
   private alertController = inject(AlertController);
   private cdr = inject(ChangeDetectorRef);
 
@@ -89,12 +92,17 @@ export class FormularioArticuloComponent implements OnInit {
     nombre: '',
     marcaId: null,
     marcaNombre: '',
+    proveedorId: 1,
+    proveedorNombre: '',
     precio: 0,
     costo: 0,
-    stockMinimo: 5,
+    stockMinimo: 1,
     material: '',
     color: '',
     forma: '',
+    puente: '',
+    diagonal: '',
+    base: '',
     descripcion: '',
   };
 
@@ -102,6 +110,7 @@ export class FormularioArticuloComponent implements OnInit {
   public sucursalesLista: { id: string; nombre: string }[] = [];
 
   marcasDisponibles: any[] = [];
+  proveedoresDisponibles: any[] = [];
 
   constructor() {
     addIcons({
@@ -127,6 +136,7 @@ export class FormularioArticuloComponent implements OnInit {
   ngOnInit() {
     this.definirTituloYValores();
     this.cargarMarcas();
+    this.cargarProveedores();
 
     this.inventarioService.obtenerSucursales().subscribe((sucs) => {
       if (sucs && sucs.length > 0) {
@@ -162,14 +172,66 @@ export class FormularioArticuloComponent implements OnInit {
         nombre: this.articuloExistente.nombre || '',
         precio: this.articuloExistente.precio_venta || 0,
         costo: this.articuloExistente.costo || 0,
-        stockMinimo: this.articuloExistente.stock_minimo || 5,
+        stockMinimo: this.articuloExistente.stock_minimo || 1,
         marcaNombre: this.articuloExistente.marca || '',
+        proveedorId: this.articuloExistente.id_proveedor || 1,
         color: this.articuloExistente.color || '',
         material: this.articuloExistente.material || '',
         forma: this.articuloExistente.estilo || '',
+        puente: this.articuloExistente.puente || '',
+        diagonal: this.articuloExistente.diagonal || '',
+        base: this.articuloExistente.base || '',
         descripcion: this.articuloExistente.descripcion || '',
       };
+    } else if (this.tipoArticulo === 'SERVICIO') {
+      this.actualizarCodigoAutomatico({ categoria: 'SERVICIO' });
     }
+  }
+
+  cargarProveedores() {
+    this.proveedoresService.getProveedores().subscribe({
+      next: (provs) => {
+        this.proveedoresDisponibles = (provs || []).map(p => ({
+          id: p.id_proveedor,
+          nombre: p.razon_social || p.nombre || `Proveedor #${p.id_proveedor}`
+        }));
+        if (!this.articulo.proveedorId && this.proveedoresDisponibles.length > 0) {
+          this.articulo.proveedorId = this.proveedoresDisponibles[0].id;
+          this.articulo.proveedorNombre = this.proveedoresDisponibles[0].nombre;
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
+  }
+
+  async abrirModalNuevoProveedor() {
+    const modal = await this.modalCtrl.create({
+      component: ProveedorModalComponent
+    });
+    await modal.present();
+    const { data, role } = await modal.onWillDismiss();
+    if (role === 'confirm' || data) {
+      this.cargarProveedores();
+    }
+  }
+
+  onProveedorSelected(prov: any) {
+    this.articulo.proveedorId = prov.id;
+    this.articulo.proveedorNombre = prov.nombre;
+  }
+
+  actualizarCodigoAutomatico(opts: { id_marca?: number | null; marca?: string; prefijo?: string; categoria?: string }) {
+    if (this.articuloExistente) return;
+    this.inventarioService.obtenerSiguienteCodigo(opts).subscribe({
+      next: (res) => {
+        if (res && res.codigo) {
+          this.articulo.codigo = res.codigo;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {}
+    });
   }
 
   cargarMarcas() {
@@ -178,16 +240,18 @@ export class FormularioArticuloComponent implements OnInit {
         if (marcas && marcas.length > 0) {
           this.marcasDisponibles = marcas.map(m => ({
             id: m.id_marca,
-            nombre: m.nombre
+            nombre: m.nombre,
+            prefijo_codigo: m.prefijo_codigo,
+            id_proveedor: m.id_proveedor
           }));
         } else {
           this.marcasDisponibles = [
-            { id: 1, nombre: 'Ray-Ban' },
-            { id: 2, nombre: 'Oakley' },
-            { id: 3, nombre: 'Vogue' },
-            { id: 4, nombre: 'Prada' },
-            { id: 5, nombre: 'Carrera' },
-            { id: 6, nombre: 'Genérica / Económica' }
+            { id: 1, nombre: 'Ray-Ban', prefijo_codigo: 'RAY' },
+            { id: 2, nombre: 'Oakley', prefijo_codigo: 'OAK' },
+            { id: 3, nombre: 'Vogue', prefijo_codigo: 'VOG' },
+            { id: 4, nombre: 'Prada', prefijo_codigo: 'PRA' },
+            { id: 5, nombre: 'Carrera', prefijo_codigo: 'CAR' },
+            { id: 6, nombre: 'Varias Marcas', prefijo_codigo: 'VAR' }
           ];
         }
 
@@ -205,12 +269,12 @@ export class FormularioArticuloComponent implements OnInit {
       error: (err) => {
         console.error('Error al cargar marcas desde API:', err);
         this.marcasDisponibles = [
-          { id: 1, nombre: 'Ray-Ban' },
-          { id: 2, nombre: 'Oakley' },
-          { id: 3, nombre: 'Vogue' },
-          { id: 4, nombre: 'Prada' },
-          { id: 5, nombre: 'Carrera' },
-          { id: 6, nombre: 'Genérica / Económica' }
+          { id: 1, nombre: 'Ray-Ban', prefijo_codigo: 'RAY' },
+          { id: 2, nombre: 'Oakley', prefijo_codigo: 'OAK' },
+          { id: 3, nombre: 'Vogue', prefijo_codigo: 'VOG' },
+          { id: 4, nombre: 'Prada', prefijo_codigo: 'PRA' },
+          { id: 5, nombre: 'Carrera', prefijo_codigo: 'CAR' },
+          { id: 6, nombre: 'Varias Marcas', prefijo_codigo: 'VAR' }
         ];
         this.cdr.markForCheck();
       }
@@ -240,6 +304,10 @@ export class FormularioArticuloComponent implements OnInit {
           }
           this.articulo.marcaId = nueva.id_marca;
           this.articulo.marcaNombre = nueva.nombre;
+          if (nueva.id_proveedor) {
+            this.articulo.proveedorId = nueva.id_proveedor;
+          }
+          this.actualizarCodigoAutomatico({ id_marca: nueva.id_marca, marca: nueva.nombre, prefijo: nueva.prefijo_codigo });
           this.cdr.markForCheck();
         }
       });
@@ -277,11 +345,24 @@ export class FormularioArticuloComponent implements OnInit {
   onCategoriaChange(event: any) {
     this.tipoArticulo = event.detail.value;
     this.definirTituloYValores();
+    if (!this.articuloExistente) {
+      if (this.tipoArticulo === 'SERVICIO') {
+        this.actualizarCodigoAutomatico({ categoria: 'SERVICIO' });
+      } else if (this.articulo.marcaId || this.articulo.marcaNombre) {
+        this.actualizarCodigoAutomatico({ id_marca: this.articulo.marcaId, marca: this.articulo.marcaNombre });
+      } else {
+        this.articulo.codigo = '';
+      }
+    }
   }
 
   onMarcaSelected(marca: any) {
     this.articulo.marcaId = marca.id;
     this.articulo.marcaNombre = marca.nombre;
+    if (marca.id_proveedor) {
+      this.articulo.proveedorId = marca.id_proveedor;
+    }
+    this.actualizarCodigoAutomatico({ id_marca: marca.id, marca: marca.nombre, prefijo: marca.prefijo_codigo });
   }
 
   stockTotalCalculado(): number {
@@ -303,23 +384,24 @@ export class FormularioArticuloComponent implements OnInit {
     const esServicio = this.tipoArticulo === 'SERVICIO';
 
     const articuloParaEnviar = {
-      codigo: this.articulo.codigo || (esServicio ? 'SERV-' : 'ART-') + Date.now(),
+      codigo: this.articulo.codigo || 'AUTO',
       nombre: this.articulo.nombre,
       categoria: this.tipoArticulo,
-      id_proveedor: 1,
+      id_proveedor: this.articulo.proveedorId || 1,
+      id_marca: this.articulo.marcaId || null,
       costo: Number(this.articulo.costo) || 0,
       precio_venta: Number(this.articulo.precio) || 0,
       creado_por: 1,
-      marca: esServicio ? 'Mano de Obra' : this.articulo.marcaNombre || 'Sin Marca',
+      marca: esServicio ? 'Mano de Obra' : this.articulo.marcaNombre || 'Varias Marcas',
       color: esServicio ? '' : this.articulo.color || 'N/A',
       material: esServicio ? '' : this.articulo.material || 'N/A',
       estilo: esServicio ? '' : this.articulo.forma || 'N/A',
-      puente: 0,
-      diagonal: 0,
-      base: 'N/A',
+      puente: esServicio ? 0 : (Number(this.articulo.puente) || 0),
+      diagonal: esServicio ? 0 : (Number(this.articulo.diagonal) || 0),
+      base: esServicio ? 'N/A' : (this.articulo.base || 'N/A'),
       id_sucursal: 'HL01',
       stock_inicial: esServicio ? 0 : this.stockTotalCalculado(),
-      stock_minimo: esServicio ? 0 : Number(this.articulo.stockMinimo) || 5,
+      stock_minimo: esServicio ? 0 : ((this.articulo.stockMinimo !== undefined && this.articulo.stockMinimo !== null && this.articulo.stockMinimo !== '') ? Number(this.articulo.stockMinimo) : 1),
       stocks_sucursales: esServicio ? {} : this.stocksSucursales
     };
 

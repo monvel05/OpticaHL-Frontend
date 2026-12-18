@@ -43,6 +43,9 @@ import { AuthService } from '../../core/services/auth.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
 import { FormularioArticuloComponent } from '../../shared/components/formulario-articulo/formulario-articulo.component';
 import { ModalMarcasComponent } from '../../shared/components/modal-marcas/modal-marcas.component';
+import { ProveedorModalComponent } from '../../shared/components/proveedor-modal/proveedor-modal.component';
+import { ModalTrasladosComponent } from '../../shared/components/modal-traslados/modal-traslados.component';
+import { ModalCorteInventarioComponent } from '../../shared/components/modal-corte-inventario/modal-corte-inventario.component';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
 import {
@@ -69,7 +72,8 @@ import {
   statsChartOutline,
   funnelOutline,
   barcodeOutline,
-  printOutline
+  printOutline,
+  swapHorizontalOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -168,7 +172,8 @@ export class InventarioPage implements OnInit {
       statsChartOutline,
       funnelOutline,
       barcodeOutline,
-      printOutline
+      printOutline,
+      swapHorizontalOutline
     });
   }
 
@@ -332,6 +337,31 @@ export class InventarioPage implements OnInit {
   async abrirModalMarcas() {
     const modal = await this.modalCtrl.create({
       component: ModalMarcasComponent,
+    });
+    await modal.present();
+    await modal.onWillDismiss();
+  }
+
+  async abrirModalNuevoProveedor() {
+    const modal = await this.modalCtrl.create({
+      component: ProveedorModalComponent,
+    });
+    await modal.present();
+    await modal.onWillDismiss();
+  }
+
+  async abrirModalTraslados() {
+    const modal = await this.modalCtrl.create({
+      component: ModalTrasladosComponent,
+    });
+    await modal.present();
+    await modal.onWillDismiss();
+    this.cargarDatos();
+  }
+
+  async abrirModalCorteInventario() {
+    const modal = await this.modalCtrl.create({
+      component: ModalCorteInventarioComponent,
     });
     await modal.present();
     await modal.onWillDismiss();

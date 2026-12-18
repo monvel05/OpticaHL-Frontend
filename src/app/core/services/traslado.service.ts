@@ -24,6 +24,17 @@ export interface ArticuloUniversal {
   sucursales_stock: { [id_sucursal: string]: StockSucursalItem };
 }
 
+export interface ItemTraslado {
+  id_articulo: number;
+  cantidad: number;
+  codigo?: string;
+  nombre?: string;
+  precio_venta?: number;
+  marca?: string;
+  color?: string;
+  material?: string;
+}
+
 export interface SolicitudTraslado {
   id_solicitud: number;
   folio: string;
@@ -38,13 +49,15 @@ export interface SolicitudTraslado {
   sucursal_destino: string;
   telefono_destino?: string;
   cantidad: number;
-  estatus: 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA' | 'RECIBIDA';
+  items?: ItemTraslado[];
+  estatus: 'PENDIENTE' | 'ACEPTADA' | 'EN_CAMINO' | 'RECHAZADA' | 'RECIBIDA';
   motivo?: string;
   fecha_solicitud: string;
   fecha_autorizacion?: string;
   fecha_recepcion?: string;
   operador_solicita?: string;
   operador_autoriza?: string;
+  operador_recibe?: string;
 }
 
 export interface FichaSalidaData {
@@ -55,6 +68,7 @@ export interface FichaSalidaData {
   motivo?: string;
   fecha_solicitud: string;
   fecha_autorizacion: string;
+  fecha_recepcion?: string;
   id_articulo: number;
   codigo: string;
   nombre: string;
@@ -62,6 +76,7 @@ export interface FichaSalidaData {
   marca?: string;
   color?: string;
   material?: string;
+  items?: ItemTraslado[];
   sucursal_origen_id: string;
   sucursal_origen_nombre: string;
   sucursal_origen_direccion?: string;
@@ -72,6 +87,7 @@ export interface FichaSalidaData {
   sucursal_destino_telefono?: string;
   operador_solicita?: string;
   operador_autoriza?: string;
+  operador_recibe?: string;
 }
 
 @Injectable({
@@ -95,10 +111,11 @@ export class TrasladoService {
    * Crear solicitud de traspaso hacia otra sucursal
    */
   crearSolicitud(payload: {
-    id_articulo: number;
+    id_articulo?: number;
+    cantidad?: number;
+    items?: { id_articulo: number; cantidad: number }[];
     id_sucursal_origen: string;
     id_sucursal_destino: string;
-    cantidad: number;
     motivo?: string;
   }): Observable<any> {
     return this.http.post(`${this.apiUrl}/solicitudes-traslado`, payload);
@@ -128,6 +145,10 @@ export class TrasladoService {
     return this.http.put(`${this.apiUrl}/solicitudes-traslado/${idSolicitud}/responder`, { accion });
   }
 
+  marcarEnCamino(idSolicitud: number): Observable<any> {
+    return this.http.put(`${this.apiUrl}/solicitudes-traslado/${idSolicitud}/en-camino`, {});
+  }
+
   /**
    * Confirmar recepción del producto en la sucursal destino
    */
@@ -141,6 +162,15 @@ export class TrasladoService {
   obtenerFichaSalida(idSolicitud: number | string): Observable<{ success: boolean; data: FichaSalidaData }> {
     return this.http.get<{ success: boolean; data: FichaSalidaData }>(
       `${this.apiUrl}/solicitudes-traslado/${idSolicitud}/ficha-salida`
+    );
+  }
+
+  /**
+   * Obtener datos detallados para la Ficha de Entrada
+   */
+  obtenerFichaEntrada(idSolicitud: number | string): Observable<{ success: boolean; data: FichaSalidaData }> {
+    return this.http.get<{ success: boolean; data: FichaSalidaData }>(
+      `${this.apiUrl}/solicitudes-traslado/${idSolicitud}/ficha-entrada`
     );
   }
 }

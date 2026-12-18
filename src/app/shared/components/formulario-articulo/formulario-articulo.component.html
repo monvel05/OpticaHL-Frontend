@@ -50,8 +50,12 @@
       <ion-card-content style="padding-top: 0;">
         <ion-item lines="full" class="custom-item">
           <ion-icon name="barcode-outline" slot="start" color="medium"></ion-icon>
-          <ion-input label="Código / SKU" labelPlacement="stacked" [(ngModel)]="articulo.codigo"
-            placeholder="Ej. ART-101"></ion-input>
+          <ion-input
+            label="Código / SKU (Automático: XXX-XXXXX)"
+            labelPlacement="stacked"
+            [(ngModel)]="articulo.codigo"
+            [readonly]="!articuloExistente"
+            [placeholder]="tipoArticulo === 'SERVICIO' ? 'Se genera SRV-XXXXX automáticamente' : 'Selecciona una marca para generar código'"></ion-input>
         </ion-item>
 
         <ion-item lines="full" class="custom-item">
@@ -76,34 +80,121 @@
               Marca
             </ion-button>
           </div>
+
+          <div class="brand-selector-container" style="padding: 4px 15px 6px 15px; display: flex; align-items: center; gap: 8px;">
+            <div style="flex: 1;">
+              <app-selector-entidad
+                label="Proveedor *"
+                icon="business-outline"
+                [opciones]="proveedoresDisponibles"
+                [valorSeleccionado]="articulo.proveedorId"
+                (seleccionado)="onProveedorSelected($event)">
+              </app-selector-entidad>
+            </div>
+            <ion-button fill="outline" color="secondary" size="small" (click)="abrirModalNuevoProveedor()" title="Registrar nuevo proveedor" style="margin-top: 8px; font-weight: 600; white-space: nowrap; --border-radius: 8px;">
+              <ion-icon slot="start" name="add-outline"></ion-icon>
+              Proveedor
+            </ion-button>
+          </div>
         }
       </ion-card-content>
     </ion-card>
 
-    <!-- ESPECIFICACIONES FÍSICAS (PARA ARMAZONES Y MICAS) -->
-    @if (tipoArticulo === 'ARMAZON' || tipoArticulo === 'MICA' || tipoArticulo === 'Z' || tipoArticulo === 'S') {
+    <!-- ESPECIFICACIONES POR CATEGORÍA -->
+    @if (tipoArticulo === 'ARMAZON' || tipoArticulo === 'Z') {
       <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
         <ion-card-header style="padding-bottom: 5px;">
-          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES FÍSICAS</ion-card-subtitle>
+          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES DEL ARMAZÓN</ion-card-subtitle>
         </ion-card-header>
 
         <ion-card-content style="padding-top: 0;">
           <ion-item lines="full" class="custom-item">
             <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
             <ion-input label="Material" labelPlacement="stacked" [(ngModel)]="articulo.material"
-              placeholder="Ej. Acetato, Titanio, Policarbonato"></ion-input>
+              placeholder="Ej. Acetato, Titanio, Metal, TR90"></ion-input>
           </ion-item>
 
           <ion-item lines="full" class="custom-item">
             <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
             <ion-input label="Color / Tono" labelPlacement="stacked" [(ngModel)]="articulo.color"
-              placeholder="Ej. Negro Mate, Carey, Transparente"></ion-input>
+              placeholder="Ej. Negro Mate, Carey, Dorado"></ion-input>
           </ion-item>
 
           <ion-item lines="full" class="custom-item">
             <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Forma / Estilo / Diseño" labelPlacement="stacked" [(ngModel)]="articulo.forma"
-              placeholder="Ej. Rectangular, Redondo, Aviador, Monofocal HD"></ion-input>
+            <ion-input label="Forma / Estilo" labelPlacement="stacked" [(ngModel)]="articulo.forma"
+              placeholder="Ej. Rectangular, Redondo, Aviador, Cat-Eye"></ion-input>
+          </ion-item>
+
+          <ion-grid class="ion-no-padding" style="margin-top: 6px;">
+            <ion-row>
+              <ion-col size="4">
+                <ion-item lines="full" class="custom-item">
+                  <ion-input type="number" label="Puente (mm)" labelPlacement="stacked" [(ngModel)]="articulo.puente" placeholder="18"></ion-input>
+                </ion-item>
+              </ion-col>
+              <ion-col size="4">
+                <ion-item lines="full" class="custom-item">
+                  <ion-input type="number" label="Diagonal / Mica" labelPlacement="stacked" [(ngModel)]="articulo.diagonal" placeholder="52"></ion-input>
+                </ion-item>
+              </ion-col>
+              <ion-col size="4">
+                <ion-item lines="full" class="custom-item">
+                  <ion-input label="Varilla / Base" labelPlacement="stacked" [(ngModel)]="articulo.base" placeholder="140"></ion-input>
+                </ion-item>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </ion-card-content>
+      </ion-card>
+    } @else if (tipoArticulo === 'MICA' || tipoArticulo === 'S') {
+      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+        <ion-card-header style="padding-bottom: 5px;">
+          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES DE MICA / CRISTAL</ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-card-content style="padding-top: 0;">
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Material / Índice" labelPlacement="stacked" [(ngModel)]="articulo.material"
+              placeholder="Ej. CR-39, Policarbonato, High Index 1.67"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Diseño / Tipo" labelPlacement="stacked" [(ngModel)]="articulo.forma"
+              placeholder="Ej. Monofocal, Bifocal, Progresivo, Ocupacional"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Tratamiento / Tono" labelPlacement="stacked" [(ngModel)]="articulo.color"
+              placeholder="Ej. Antirreflejante, Fotocromático, Filtro Azul"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-input label="Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
+              placeholder="Ej. 70mm, Base 4"></ion-input>
+          </ion-item>
+        </ion-card-content>
+      </ion-card>
+    } @else if (tipoArticulo === 'ACCESORIO' || tipoArticulo === 'A') {
+      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+        <ion-card-header style="padding-bottom: 5px;">
+          <ion-card-subtitle color="primary" style="font-weight: bold;">DETALLES DEL ACCESORIO</ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-card-content style="padding-top: 0;">
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Tipo / Material" labelPlacement="stacked" [(ngModel)]="articulo.material"
+              placeholder="Ej. Estuche rígido, Microfibra, Solución limpiadora"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Color / Presentación" labelPlacement="stacked" [(ngModel)]="articulo.color"
+              placeholder="Ej. Negro, 60ml, Paquete x10"></ion-input>
           </ion-item>
         </ion-card-content>
       </ion-card>
@@ -139,7 +230,7 @@
               <ion-col size="12">
                 <ion-item lines="full" class="custom-item">
                   <ion-input type="number" label="Stock Mínimo Alerta Global" labelPlacement="stacked"
-                    [(ngModel)]="articulo.stockMinimo" placeholder="5"></ion-input>
+                    [(ngModel)]="articulo.stockMinimo" placeholder="1"></ion-input>
                 </ion-item>
               </ion-col>
             </ion-row>
