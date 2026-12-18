@@ -53,9 +53,29 @@
             </label>
             <ion-input
               [(ngModel)]="formMarca.nombre"
-              placeholder="Ej. Ray-Ban, Carrera, Vogue..."
+              (ionBlur)="onNombreMarcaChange()"
+              placeholder="Ej. Calvin Klein Oftálmicos, Calvin Klein Solares, Ray-Ban..."
               style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; background: #f8fafc; font-size: 14px;">
             </ion-input>
+          </div>
+
+          <div>
+            <label style="font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 4px; display: block;">
+              Prefijo de Código (3 caracteres: XXX-XXXXX) *
+            </label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <ion-input
+                [(ngModel)]="formMarca.prefijo_codigo"
+                maxlength="3"
+                placeholder="Ej. CKO, CKS, RAY"
+                style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; background: #f8fafc; font-size: 14px; text-transform: uppercase; font-weight: 700; flex: 1;">
+              </ion-input>
+              <ion-button fill="outline" color="primary" size="small" (click)="generarPrefijoAleatorio()" title="Generar prefijo aleatorio">
+                <ion-icon slot="start" name="dice-outline"></ion-icon>
+                Aleatorio
+              </ion-button>
+            </div>
+            <small style="color: #64748b; font-size: 11px;">Se usará para generar códigos automáticos (ej. {{ (formMarca.prefijo_codigo || 'XXX').toUpperCase() }}-00001).</small>
           </div>
 
           <div>

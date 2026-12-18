@@ -1,0 +1,177 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Traslados entre Sucursales</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarSolicitudes()" title="Actualizar">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+      <ion-button (click)="cerrar()">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar color="primary">
+    <ion-segment [(ngModel)]="vista" style="--background: rgba(255,255,255,0.15);">
+      <ion-segment-button value="solicitudes">
+        <ion-label>Bandeja de Solicitudes</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="nueva" (click)="buscarArticulos()">
+        <ion-label>+ Nueva Solicitud Multi-Artículo</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" color="light">
+  @if (vista === 'solicitudes') {
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+      <span style="font-size: 13px; color: #334155;">Sucursal activa: <strong>{{ sucursalActualId }}</strong></span>
+      <ion-select [(ngModel)]="filtroEstatus" (ionChange)="cargarSolicitudes()" interface="popover" style="background: white; border-radius: 8px; padding: 0 10px; border: 1px solid #cbd5e1; max-width: 190px;">
+        <ion-select-option value="TODOS">Todos los estatus</ion-select-option>
+        <ion-select-option value="PENDIENTE">Pendientes</ion-select-option>
+        <ion-select-option value="ACEPTADA">Aceptadas</ion-select-option>
+        <ion-select-option value="EN_CAMINO">En Camino</ion-select-option>
+        <ion-select-option value="RECIBIDA">Recibidas</ion-select-option>
+        <ion-select-option value="RECHAZADA">Rechazadas</ion-select-option>
+      </ion-select>
+    </div>
+
+    @if (cargandoSolicitudes) {
+      <div class="ion-text-center ion-padding"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (solicitudes.length === 0) {
+      <ion-card><ion-card-content class="ion-text-center">No hay solicitudes registradas.</ion-card-content></ion-card>
+    } @else {
+      @for (sol of solicitudes; track sol.id_solicitud) {
+        @let esOrigen = sol.id_sucursal_origen === sucursalActualId;
+        @let esDestino = sol.id_sucursal_destino === sucursalActualId;
+        <ion-card style="margin-bottom: 12px; border-radius: 12px; background: white;">
+          <ion-card-content>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+              <div>
+                <strong style="font-size: 15px; color: #1e3a8a;">{{ sol.folio }}</strong>
+                <ion-badge [color]="sol.estatus === 'RECIBIDA' ? 'success' : (sol.estatus === 'EN_CAMINO' ? 'warning' : (sol.estatus === 'RECHAZADA' ? 'danger' : 'primary'))" style="margin-left: 8px;">
+                  {{ sol.estatus }}
+                </ion-badge>
+                <p style="margin: 4px 0 0 0; font-size: 12px; color: #64748b;">
+                  {{ sol.sucursal_origen }} ({{ sol.id_sucursal_origen }}) ➔ {{ sol.sucursal_destino }} ({{ sol.id_sucursal_destino }})
+                </p>
+              </div>
+              <span style="font-size: 12px; color: #64748b;">{{ sol.fecha_solicitud | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+
+            <div style="margin-top: 10px; background: #f8fafc; padding: 8px 12px; border-radius: 8px;">
+              @for (it of (sol.items || []); track $index) {
+                <div style="font-size: 13px; color: #1e293b; padding: 2px 0;">
+                  <strong>{{ it.cantidad }}x</strong> {{ it.nombre }} <span style="color: #64748b;">({{ it.codigo }})</span>
+                </div>
+              }
+            </div>
+
+            @if (sol.motivo) {
+              <p style="font-size: 12px; color: #475569; margin: 8px 0 0 0;"><strong>Motivo:</strong> {{ sol.motivo }}</p>
+            }
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 8px; border-top: 1px solid #f1f5f9;">
+              @if (sol.estatus === 'PENDIENTE' && (esOrigen || (esAdmin && !esDestino))) {
+                <ion-button fill="outline" color="danger" size="small" (click)="responder(sol, 'RECHAZAR')">Rechazar</ion-button>
+                <ion-button color="success" size="small" (click)="responder(sol, 'ACEPTAR')">Aceptar y Ficha Salida</ion-button>
+              }
+              @if (sol.estatus === 'ACEPTADA' && (esOrigen || (esAdmin && !esDestino))) {
+                <ion-button color="warning" size="small" (click)="marcarEnCamino(sol)">Marcar En Camino</ion-button>
+              }
+              @if ((sol.estatus === 'ACEPTADA' || sol.estatus === 'EN_CAMINO') && esDestino) {
+                <ion-button color="primary" size="small" (click)="confirmarRecepcion(sol)">Confirmar Recepción</ion-button>
+              }
+              @if (sol.estatus === 'ACEPTADA' || sol.estatus === 'EN_CAMINO' || sol.estatus === 'RECIBIDA') {
+                <ion-button fill="outline" color="dark" size="small" (click)="descargarFichaPDF(sol.id_solicitud, 'SALIDA')">Ficha Salida (PDF)</ion-button>
+              }
+              @if (sol.estatus === 'RECIBIDA') {
+                <ion-button fill="outline" color="success" size="small" (click)="descargarFichaPDF(sol.id_solicitud, 'ENTRADA')">Ficha Entrada (PDF)</ion-button>
+              }
+            </div>
+          </ion-card-content>
+        </ion-card>
+      }
+    }
+  } @else {
+    <!-- NUEVA SOLICITUD MULTI-ARTÍCULO -->
+    <ion-card style="border-radius: 12px; background: white; margin-bottom: 14px;">
+      <ion-card-header>
+        <ion-card-title style="font-size: 16px;">1. Ruta y Motivo del Traslado</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 12px; font-weight: 600;">Sucursal Origen (Quien envía) *</label>
+            <ion-select [(ngModel)]="origenId" (ionChange)="carritoTraslado = []" interface="popover" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;">
+              @for (s of sucursales; track s.id_sucursal) {
+                <ion-select-option [value]="s.id_sucursal">{{ s.nombre }} ({{ s.id_sucursal }})</ion-select-option>
+              }
+            </ion-select>
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight: 600;">Sucursal Destino (Quien solicita) *</label>
+            <ion-select [(ngModel)]="destinoId" interface="popover" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;">
+              @for (s of sucursales; track s.id_sucursal) {
+                <ion-select-option [value]="s.id_sucursal">{{ s.nombre }} ({{ s.id_sucursal }})</ion-select-option>
+              }
+            </ion-select>
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <label style="font-size: 12px; font-weight: 600;">Motivo / Observaciones</label>
+          <ion-textarea [(ngModel)]="motivo" [rows]="2" placeholder="Ej. Resurtido de armazones..." style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px;"></ion-textarea>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-card style="border-radius: 12px; background: white; margin-bottom: 14px;">
+      <ion-card-header>
+        <ion-card-title style="font-size: 16px;">2. Agregar Artículos ({{ carritoTraslado.length }} seleccionados)</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        @if (carritoTraslado.length > 0) {
+          <div style="margin-bottom: 14px; border: 1px solid #dbeafe; background: #eff6ff; border-radius: 8px; padding: 10px;">
+            @for (c of carritoTraslado; track c.articulo.id_articulo) {
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #dbeafe;">
+                <div style="flex: 1;">
+                  <strong style="font-size: 13px;">{{ c.articulo.nombre }}</strong>
+                  <div style="font-size: 11px; color: #64748b;">{{ c.articulo.codigo }} • Disp. en {{ origenId }}: {{ c.stockDisponible }}</div>
+                </div>
+                <ion-input type="number" min="1" [max]="c.stockDisponible" [(ngModel)]="c.cantidad" style="width: 70px; background: white; border: 1px solid #93c5fd; border-radius: 6px; text-align: center;"></ion-input>
+                <ion-button fill="clear" color="danger" size="small" (click)="quitarDelCarrito($index)">
+                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                </ion-button>
+              </div>
+            }
+            <div style="margin-top: 10px; text-align: right;">
+              <ion-button color="primary" [disabled]="enviandoSolicitud" (click)="enviarSolicitudMultiple()">
+                <ion-icon slot="start" name="send-outline"></ion-icon>
+                Enviar Solicitud ({{ carritoTraslado.length }} artículo{{ carritoTraslado.length > 1 ? 's' : '' }})
+              </ion-button>
+            </div>
+          </div>
+        }
+
+        <ion-searchbar [(ngModel)]="busquedaArticulo" (ionInput)="buscarArticulos()" placeholder="Buscar artículo por código, nombre o marca..." debounce="350"></ion-searchbar>
+        @if (buscandoArticulos) {
+          <div class="ion-text-center ion-padding"><ion-spinner name="dots"></ion-spinner></div>
+        } @else {
+          @for (art of resultadosBusqueda; track art.id_articulo) {
+            @let stockOrig = getStockEnOrigen(art);
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px solid #f1f5f9;">
+              <div>
+                <div style="font-weight: 600; font-size: 13px;">{{ art.nombre }}</div>
+                <div style="font-size: 11px; color: #64748b;">{{ art.codigo }} • {{ art.marca || 'Sin marca' }} • Stock en {{ origenId || 'Origen' }}: <strong>{{ stockOrig }}</strong></div>
+              </div>
+              <ion-button size="small" fill="outline" [disabled]="stockOrig <= 0" (click)="agregarAlCarrito(art)">
+                <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+                Agregar
+              </ion-button>
+            </div>
+          }
+        }
+      </ion-card-content>
+    </ion-card>
+  }
+</ion-content>

@@ -477,6 +477,74 @@ export class MostradorPage implements OnInit, OnDestroy {
    *
    * @param solicitud - Registro de la solicitud de traslado en estatus `ACEPTADA`.
    */
+  marcarEnCamino(solicitud: SolicitudTraslado) {
+    this.trasladoService.marcarEnCamino(solicitud.id_solicitud).subscribe({
+      next: (res) => {
+        this.mostrarToast(res.message || 'Traslado marcado En Camino.', 'success');
+        this.cargarSolicitudesTraspaso();
+      },
+      error: (err) => {
+        this.mostrarToast(err.error?.message || 'Error al actualizar estatus.', 'danger');
+      }
+    });
+  }
+
+  descargarFichaEntradaPDF(idSolicitud: number) {
+    this.trasladoService.obtenerFichaEntrada(idSolicitud).subscribe({
+      next: (res) => {
+        if (!res.success || !res.data) {
+          this.mostrarToast('No se encontraron datos para la ficha de entrada.', 'warning');
+          return;
+        }
+        const f = res.data;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+        doc.setFillColor(22, 163, 74);
+        doc.rect(0, 0, 216, 28, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('Helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.text('HOSPITAL DE LENTES', 108, 12, { align: 'center' });
+        doc.setFontSize(11);
+        doc.text('FICHA DE ENTRADA Y RECEPCIÓN DE TRASPASO', 108, 20, { align: 'center' });
+
+        doc.setTextColor(30, 41, 59);
+        doc.setFontSize(10);
+        doc.text(`Folio: ${f.folio}`, 14, 38);
+        doc.text(`Estatus: ${f.estatus}`, 14, 44);
+        doc.text(`Origen: ${f.sucursal_origen_nombre} (${f.sucursal_origen_id})`, 14, 52);
+        doc.text(`Destino: ${f.sucursal_destino_nombre} (${f.sucursal_destino_id})`, 14, 58);
+        doc.text(`Recibido por: ${f.operador_recibe || 'Operador'}`, 14, 66);
+        doc.text(`Fecha Recepción: ${f.fecha_recepcion ? new Date(f.fecha_recepcion).toLocaleString('es-MX') : new Date().toLocaleString('es-MX')}`, 14, 72);
+
+        const items = f.items && f.items.length > 0 ? f.items : [{ codigo: f.codigo, nombre: f.nombre, marca: f.marca, cantidad: f.cantidad }];
+        let y = 84;
+        doc.setFillColor(241, 245, 249);
+        doc.rect(14, y, 188, 8, 'F');
+        doc.setFont('Helvetica', 'bold');
+        doc.text('Código', 16, y + 5.5);
+        doc.text('Artículo', 52, y + 5.5);
+        doc.text('Marca', 135, y + 5.5);
+        doc.text('Cant.', 185, y + 5.5, { align: 'right' });
+        y += 12;
+        doc.setFont('Helvetica', 'normal');
+        items.forEach((it) => {
+          doc.text(String(it.codigo || '-'), 16, y);
+          doc.text(String(it.nombre || '').slice(0, 42), 52, y);
+          doc.text(String(it.marca || '-').slice(0, 20), 135, y);
+          doc.text(String(it.cantidad || 1), 185, y, { align: 'right' });
+          y += 7;
+        });
+
+        doc.line(30, y + 25, 90, y + 25);
+        doc.text('Firma Entrega / Envío', 60, y + 31, { align: 'center' });
+        doc.line(125, y + 25, 185, y + 25);
+        doc.text('Firma Recibe en Sucursal', 155, y + 31, { align: 'center' });
+        doc.save(`Ficha_Entrada_${f.folio}.pdf`);
+      },
+      error: () => this.mostrarToast('Error al generar Ficha de Entrada.', 'danger')
+    });
+  }
+
   async confirmarRecepcion(solicitud: SolicitudTraslado) {
     const alert = await this.alertCtrl.create({
       header: 'Confirmar Recepción de Mercancía',

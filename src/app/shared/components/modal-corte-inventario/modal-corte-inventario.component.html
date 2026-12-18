@@ -1,0 +1,145 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Corte de Inventario</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="exportarPDF()" [disabled]="!resumen">
+        <ion-icon slot="start" name="download-outline"></ion-icon>
+        PDF
+      </ion-button>
+      <ion-button (click)="cerrar()">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" color="light">
+  <ion-card style="border-radius: 12px; background: white; margin-bottom: 14px;">
+    <ion-card-header>
+      <ion-card-title style="font-size: 16px;">Filtros del Corte</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;">
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">Periodo</label>
+          <ion-select [(ngModel)]="periodo" (ionChange)="onPeriodoChange()" interface="popover" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;">
+            <ion-select-option value="semana">Última Semana</ion-select-option>
+            <ion-select-option value="mes">Mes Actual</ion-select-option>
+            <ion-select-option value="anio">Año Actual</ion-select-option>
+            <ion-select-option value="personalizado">Rango Personalizado</ion-select-option>
+          </ion-select>
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">Fecha Inicio</label>
+          <ion-input type="date" [(ngModel)]="fechaInicio" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;"></ion-input>
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">Fecha Fin</label>
+          <ion-input type="date" [(ngModel)]="fechaFin" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;"></ion-input>
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">Sucursal</label>
+          <ion-select [(ngModel)]="idSucursal" interface="popover" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;">
+            <ion-select-option value="TODAS">Todas las sucursales</ion-select-option>
+            @for (s of sucursales; track s.id_sucursal) {
+              <ion-select-option [value]="s.id_sucursal">{{ s.nombre }}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">Marca</label>
+          <ion-select [(ngModel)]="marcaFiltro" interface="popover" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;">
+            <ion-select-option value="TODAS">Todas las marcas</ion-select-option>
+            @for (m of marcas; track m.id_marca) {
+              <ion-select-option [value]="m.nombre">{{ m.nombre }}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">Proveedor</label>
+          <ion-select [(ngModel)]="idProveedorFiltro" interface="popover" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px;">
+            <ion-select-option value="TODAS">Todos los proveedores</ion-select-option>
+            @for (p of proveedores; track p.id_proveedor) {
+              <ion-select-option [value]="p.id_proveedor">{{ p.razon_social || p.nombre }}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px; text-align: right;">
+        <ion-button color="primary" (click)="generarCorte()">
+          <ion-icon slot="start" name="search-outline"></ion-icon>
+          Generar Corte
+        </ion-button>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  @if (cargando) {
+    <div class="ion-text-center ion-padding"><ion-spinner name="crescent"></ion-spinner></div>
+  } @else if (resumen) {
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;">
+      <ion-card style="margin: 0; border-radius: 10px; background: white;">
+        <ion-card-content>
+          <div style="font-size: 11px; color: #64748b;">Artículos</div>
+          <div style="font-size: 20px; font-weight: 700; color: #1e3a8a;">{{ resumen.total_articulos }}</div>
+        </ion-card-content>
+      </ion-card>
+      <ion-card style="margin: 0; border-radius: 10px; background: white;">
+        <ion-card-content>
+          <div style="font-size: 11px; color: #64748b;">Unidades en Stock</div>
+          <div style="font-size: 20px; font-weight: 700; color: #0f766e;">{{ resumen.total_unidades }}</div>
+        </ion-card-content>
+      </ion-card>
+      <ion-card style="margin: 0; border-radius: 10px; background: white;">
+        <ion-card-content>
+          <div style="font-size: 11px; color: #64748b;">Valor Costo</div>
+          <div style="font-size: 20px; font-weight: 700; color: #334155;">${{ resumen.valor_costo_total | number:'1.2-2' }}</div>
+        </ion-card-content>
+      </ion-card>
+      <ion-card style="margin: 0; border-radius: 10px; background: white;">
+        <ion-card-content>
+          <div style="font-size: 11px; color: #64748b;">Valor Venta</div>
+          <div style="font-size: 20px; font-weight: 700; color: #16a34a;">${{ resumen.valor_venta_total | number:'1.2-2' }}</div>
+        </ion-card-content>
+      </ion-card>
+      <ion-card style="margin: 0; border-radius: 10px; background: white;">
+        <ion-card-content>
+          <div style="font-size: 11px; color: #64748b;">Vendidos en Periodo</div>
+          <div style="font-size: 20px; font-weight: 700; color: #b91c1c;">{{ resumen.unidades_vendidas_periodo }}</div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <ion-card style="border-radius: 12px; background: white;">
+      <ion-card-content style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="background: #f1f5f9; text-align: left;">
+              <th style="padding: 8px;">Código</th>
+              <th style="padding: 8px;">Artículo</th>
+              <th style="padding: 8px;">Marca</th>
+              <th style="padding: 8px;">Proveedor</th>
+              <th style="padding: 8px; text-align: right;">Stock</th>
+              <th style="padding: 8px; text-align: right;">Valor Venta</th>
+              <th style="padding: 8px; text-align: right;">Vendidos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of articulos; track a.id_articulo) {
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 8px;"><strong>{{ a.codigo }}</strong></td>
+                <td style="padding: 8px;">{{ a.nombre }}</td>
+                <td style="padding: 8px;">{{ a.marca || '-' }}</td>
+                <td style="padding: 8px;">{{ a.proveedor_nombre }}</td>
+                <td style="padding: 8px; text-align: right;">{{ a.stock_actual }}</td>
+                <td style="padding: 8px; text-align: right;">${{ a.valor_venta | number:'1.2-2' }}</td>
+                <td style="padding: 8px; text-align: right;">{{ a.vendidos_periodo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ion-card-content>
+    </ion-card>
+  }
+</ion-content>

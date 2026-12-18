@@ -12,7 +12,7 @@ import { addIcons } from 'ionicons';
 import {
   closeOutline, addOutline, searchOutline, pricetagOutline,
   businessOutline, createOutline, trashOutline, checkmarkCircleOutline,
-  cubeOutline, refreshOutline
+  cubeOutline, refreshOutline, diceOutline
 } from 'ionicons/icons';
 import { MarcaService, Marca } from 'src/app/core/services/marca.service';
 import { ProveedoresService, Proveedor } from 'src/app/core/services/proveedores.service';
@@ -52,6 +52,7 @@ export class ModalMarcasComponent implements OnInit {
   public marcaEditando: Marca | null = null;
   public formMarca = {
     nombre: '',
+    prefijo_codigo: '',
     id_proveedor: null as number | null,
     descripcion: ''
   };
@@ -60,7 +61,7 @@ export class ModalMarcasComponent implements OnInit {
     addIcons({
       closeOutline, addOutline, searchOutline, pricetagOutline,
       businessOutline, createOutline, trashOutline, checkmarkCircleOutline,
-      cubeOutline, refreshOutline
+      cubeOutline, refreshOutline, diceOutline
     });
   }
 
@@ -104,6 +105,7 @@ export class ModalMarcasComponent implements OnInit {
     this.marcaEditando = null;
     this.formMarca = {
       nombre: '',
+      prefijo_codigo: '',
       id_proveedor: this.proveedores.length > 0 ? (this.proveedores[0].id_proveedor || null) : null,
       descripcion: ''
     };
@@ -115,11 +117,31 @@ export class ModalMarcasComponent implements OnInit {
     this.marcaEditando = m;
     this.formMarca = {
       nombre: m.nombre,
+      prefijo_codigo: m.prefijo_codigo || '',
       id_proveedor: m.id_proveedor || null,
       descripcion: m.descripcion || ''
     };
     this.mostrandoFormulario = true;
     this.cdr.markForCheck();
+  }
+
+  generarPrefijoAleatorio() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let res = '';
+    for (let i = 0; i < 3; i++) {
+      res += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    this.formMarca.prefijo_codigo = res;
+    this.cdr.markForCheck();
+  }
+
+  onNombreMarcaChange() {
+    if (!this.marcaEditando && !this.formMarca.prefijo_codigo) {
+      const limpio = (this.formMarca.nombre || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (limpio.length >= 3) {
+        this.formMarca.prefijo_codigo = limpio.slice(0, 3);
+      }
+    }
   }
 
   cancelarFormulario() {
@@ -142,6 +164,7 @@ export class ModalMarcasComponent implements OnInit {
       // Actualizar
       this.marcaService.actualizarMarca(this.marcaEditando.id_marca, {
         nombre: this.formMarca.nombre.trim(),
+        prefijo_codigo: this.formMarca.prefijo_codigo.trim().toUpperCase(),
         id_proveedor: this.formMarca.id_proveedor,
         descripcion: this.formMarca.descripcion
       }).subscribe({
@@ -157,6 +180,7 @@ export class ModalMarcasComponent implements OnInit {
       // Crear nueva
       this.marcaService.crearMarca({
         nombre: this.formMarca.nombre.trim(),
+        prefijo_codigo: this.formMarca.prefijo_codigo.trim().toUpperCase(),
         id_proveedor: this.formMarca.id_proveedor,
         descripcion: this.formMarca.descripcion
       }).subscribe({

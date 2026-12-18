@@ -6,10 +6,25 @@
     <ion-title style="font-weight: bold">Gestión e Inventario General</ion-title>
     <ion-buttons slot="end">
       <app-boton-soporte></app-boton-soporte>
-      <!-- Botón Marcas y Proveedores -->
-      <ion-button (click)="abrirModalMarcas()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Catálogo de Marcas y Proveedores">
+      <!-- Botón Traslados -->
+      <ion-button (click)="abrirModalTraslados()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Traslados entre Sucursales">
+        <ion-icon slot="start" name="swap-horizontal-outline"></ion-icon>
+        <span class="ion-hide-sm-down">Traslados</span>
+      </ion-button>
+      <!-- Botón Corte de Inventario -->
+      <ion-button (click)="abrirModalCorteInventario()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Corte de Inventario por Fecha, Marca y Proveedor">
+        <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
+        <span class="ion-hide-sm-down">Corte</span>
+      </ion-button>
+      <!-- Botón Marcas -->
+      <ion-button (click)="abrirModalMarcas()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Catálogo de Marcas">
         <ion-icon slot="start" name="pricetag-outline"></ion-icon>
         <span class="ion-hide-sm-down">Marcas</span>
+      </ion-button>
+      <!-- Botón Nuevo Proveedor -->
+      <ion-button (click)="abrirModalNuevoProveedor()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Registrar Nuevo Proveedor">
+        <ion-icon slot="start" name="business-outline"></ion-icon>
+        <span class="ion-hide-sm-down">+ Proveedor</span>
       </ion-button>
       <!-- Botón Reimprimir Etiquetas Zebra -->
       <ion-button (click)="reimprimirEtiquetaRapida()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Reimprimir Etiqueta Código de Barras">

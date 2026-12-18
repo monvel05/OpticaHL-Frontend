@@ -7,6 +7,7 @@ import { environment } from '@env';
 export interface Marca {
   id_marca: number;
   nombre: string;
+  prefijo_codigo?: string;
   id_proveedor?: number | null;
   proveedor_nombre?: string;
   descripcion?: string | null;
@@ -47,7 +48,7 @@ export class MarcaService {
   /**
    * Crear nueva marca asociada a un proveedor
    */
-  crearMarca(payload: { nombre: string; id_proveedor?: number | null; descripcion?: string }): Observable<any> {
+  crearMarca(payload: { nombre: string; prefijo_codigo?: string; id_proveedor?: number | null; descripcion?: string }): Observable<any> {
     return this.http.post<{ success: boolean; message: string; datos: Marca }>(this.apiUrl, payload);
   }
 
