@@ -203,20 +203,24 @@
     <!-- PRECIOS Y COSTOS -->
     <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
       <ion-card-header style="padding-bottom: 5px;">
-        <ion-card-subtitle color="primary" style="font-weight: bold;">COSTO Y PRECIO DE VENTA</ion-card-subtitle>
+        <ion-card-subtitle color="primary" style="font-weight: bold;">
+          {{ tipoArticulo === 'SERVICIO' ? 'PRECIO DEL SERVICIO' : 'COSTO Y PRECIO DE VENTA' }}
+        </ion-card-subtitle>
       </ion-card-header>
 
       <ion-card-content style="padding-top: 0;">
         <ion-grid class="ion-no-padding">
           <ion-row>
-            <ion-col size="6">
-              <ion-item lines="full" class="custom-item">
-                <ion-icon name="cash-outline" slot="start" color="medium"></ion-icon>
-                <ion-input type="number" label="Costo U. ($)" labelPlacement="stacked" [(ngModel)]="articulo.costo"
-                  placeholder="0.00"></ion-input>
-              </ion-item>
-            </ion-col>
-            <ion-col size="6">
+            @if (tipoArticulo !== 'SERVICIO') {
+              <ion-col size="6">
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="cash-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input type="number" label="Costo U. ($)" labelPlacement="stacked" [(ngModel)]="articulo.costo"
+                    placeholder="0.00"></ion-input>
+                </ion-item>
+              </ion-col>
+            }
+            <ion-col [attr.size]="tipoArticulo === 'SERVICIO' ? 12 : 6">
               <ion-item lines="full" class="custom-item">
                 <ion-icon name="cash-outline" slot="start" color="success"></ion-icon>
                 <ion-input type="number" label="Precio Venta * ($)" labelPlacement="stacked" [(ngModel)]="articulo.precio"

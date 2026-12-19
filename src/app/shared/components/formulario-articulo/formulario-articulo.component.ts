@@ -389,7 +389,7 @@ export class FormularioArticuloComponent implements OnInit {
       categoria: this.tipoArticulo,
       id_proveedor: this.articulo.proveedorId || 1,
       id_marca: this.articulo.marcaId || null,
-      costo: Number(this.articulo.costo) || 0,
+      costo: esServicio ? 0 : (Number(this.articulo.costo) || 0),
       precio_venta: Number(this.articulo.precio) || 0,
       creado_por: 1,
       marca: esServicio ? 'Mano de Obra' : this.articulo.marcaNombre || 'Varias Marcas',
