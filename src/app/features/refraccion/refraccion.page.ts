@@ -159,9 +159,9 @@ export class RefraccionPage implements OnInit {
 
   // --- MÉTODOS DE CLIENTE ---
   cargarClientes() {
-    this.http.get<Cliente[]>(`${this.API}/clientes`).subscribe({
+    this.http.get<any>(`${this.API}/clientes`, { params: { limit: '100' } }).subscribe({
       next: (res) => {
-        this.clientes = res;
+        this.clientes = Array.isArray(res) ? res : (res?.data || []);
       },
       error: () => this.mostrarToast('Error al cargar la lista de clientes', 'danger')
     });
