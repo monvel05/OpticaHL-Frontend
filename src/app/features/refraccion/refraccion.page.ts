@@ -8,14 +8,16 @@ import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol, 
   IonSearchbar, IonButton, IonCard, IonCardHeader, IonCardTitle, 
   IonCardContent, IonItem, IonLabel, IonInput, IonList, IonIcon, 
-  IonTextarea, ToastController, IonButtons, IonMenuButton, IonBackButton
+  IonTextarea, IonSelect, IonSelectOption, ToastController, IonButtons, IonMenuButton, IonBackButton
 } from '@ionic/angular/standalone';
 import { environment } from 'src/environments/environment';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 import { ImpresionService } from '../../core/services/impresion.service';
 import { AuthService } from '../../core/services/auth.service';
+import { InventarioService, Articulo } from '../../core/services/inventario.service';
 
 interface ItemRefaccion {
+  id_articulo?: number | null;
   nombre: string;
   precio: number;
 }
@@ -40,7 +42,7 @@ interface Cliente {
     IonHeader, IonToolbar, IonTitle, IonContent, IonGrid, IonRow, IonCol,
     IonSearchbar, IonButton, IonCard, IonCardHeader, IonCardTitle,
     IonCardContent, IonItem, IonLabel, IonInput, IonList, IonIcon,
-    IonTextarea, IonButtons, IonMenuButton, IonBackButton
+    IonTextarea, IonSelect, IonSelectOption, IonButtons, IonMenuButton, IonBackButton
   ]
 })
 export class RefraccionPage implements OnInit {
@@ -52,17 +54,27 @@ export class RefraccionPage implements OnInit {
   textoBusquedaCliente: string = '';
   clienteSeleccionado: Cliente | null = null;
 
+  // --- CATÁLOGOS DE INVENTARIO ---
+  armazonesCatalogo: Articulo[] = [];
+  accesoriosCatalogo: Articulo[] = [];
+  serviciosCatalogo: Articulo[] = [];
+  modeloSeleccionadoId: number | null = null;
+  accesorioSeleccionadoId: number | null = null;
+  servicioSeleccionadoId: number | null = null;
+
   // --- ESTRUCTURA DE LA REPARACIÓN ---
   reparacion = {
     armazon: '',
     descripcion_falla: '',
     fecha_entrega_estimada: '',
     mano_obra: 0,
+    servicio_nombre: '',
     items: [] as ItemRefaccion[]
   };
 
   // --- CAMPO TEMPORAL PARA AGREGAR REFACCIÓN ---
   refaccionTemp = {
+    id_articulo: null as number | null,
     nombre: '',
     precio: null as number | null
   };
@@ -73,7 +85,8 @@ export class RefraccionPage implements OnInit {
     private http: HttpClient,
     private toastCtrl: ToastController,
     private impresionService: ImpresionService,
-    private authService: AuthService
+    private authService: AuthService,
+    private inventarioService: InventarioService
   ) {
     addIcons({
       'person-circle-outline': personCircleOutline,
@@ -85,6 +98,63 @@ export class RefraccionPage implements OnInit {
 
   ngOnInit() {
     this.cargarClientes();
+    this.cargarCatalogosInventario();
+  }
+
+  cargarCatalogosInventario() {
+    const sucursal = String(this.authService.obtenerSucursalActual() || 'TODAS');
+    this.http.get<any>(`${this.API}/inventario/general`, { params: { id_sucursal: 'TODAS', categoria: 'ARMAZON', page: '1', limit: '100' } }).subscribe({
+      next: (res) => { this.armazonesCatalogo = res?.data || []; },
+      error: () => {}
+    });
+    this.http.get<any>(`${this.API}/inventario/general`, { params: { id_sucursal: sucursal, categoria: 'ACCESORIO', page: '1', limit: '100' } }).subscribe({
+      next: (res) => { this.accesoriosCatalogo = res?.data || []; },
+      error: () => {}
+    });
+    this.http.get<any>(`${this.API}/inventario/general`, { params: { id_sucursal: 'TODAS', categoria: 'SERVICIO', page: '1', limit: '100' } }).subscribe({
+      next: (res) => { this.serviciosCatalogo = res?.data || []; },
+      error: () => {}
+    });
+  }
+
+  onModeloArmazonSeleccionado(idArticulo: number | null) {
+    this.modeloSeleccionadoId = idArticulo;
+    if (!idArticulo) return;
+    const art = this.armazonesCatalogo.find(a => a.id_articulo === idArticulo);
+    if (art) {
+      const marcaStr = art.marca && art.marca !== 'Sin Marca' ? `${art.marca} ` : '';
+      this.reparacion.armazon = `${marcaStr}${art.nombre} (${art.codigo})`;
+    }
+  }
+
+  onAccesorioSeleccionado(idArticulo: number | null) {
+    this.accesorioSeleccionadoId = idArticulo;
+    if (!idArticulo) {
+      this.refaccionTemp = { id_articulo: null, nombre: '', precio: null };
+      return;
+    }
+    const art = this.accesoriosCatalogo.find(a => a.id_articulo === idArticulo);
+    if (art) {
+      this.refaccionTemp = {
+        id_articulo: art.id_articulo || null,
+        nombre: `${art.nombre}${art.codigo ? ' (' + art.codigo + ')' : ''}`,
+        precio: Number(art.precio_venta) || 0
+      };
+    }
+  }
+
+  onServicioSeleccionado(idArticulo: number | null) {
+    this.servicioSeleccionadoId = idArticulo;
+    if (!idArticulo) {
+      this.reparacion.servicio_nombre = '';
+      return;
+    }
+    const srv = this.serviciosCatalogo.find(s => s.id_articulo === idArticulo);
+    if (srv) {
+      this.reparacion.servicio_nombre = srv.nombre;
+      this.reparacion.mano_obra = Number(srv.precio_venta) || 0;
+      this.calcularTotal();
+    }
   }
 
   // --- MÉTODOS DE CLIENTE ---
@@ -127,11 +197,13 @@ export class RefraccionPage implements OnInit {
     }
 
     this.reparacion.items.push({
+      id_articulo: this.refaccionTemp.id_articulo,
       nombre: this.refaccionTemp.nombre.trim(),
       precio: Number(this.refaccionTemp.precio)
     });
 
-    this.refaccionTemp = { nombre: '', precio: null };
+    this.refaccionTemp = { id_articulo: null, nombre: '', precio: null };
+    this.accesorioSeleccionadoId = null;
     this.calcularTotal();
   }
 
@@ -170,6 +242,7 @@ export class RefraccionPage implements OnInit {
       fecha_entrega_estimada: this.reparacion.fecha_entrega_estimada?.trim() || null,
       mano_obra: this.reparacion.mano_obra,
       detalles: this.reparacion.items.map((item) => ({
+        id_articulo: item.id_articulo || null,
         concepto: item.nombre,
         cantidad: 1,
         precio_unitario: Number(item.precio) || 0,
@@ -196,14 +269,18 @@ export class RefraccionPage implements OnInit {
 
   resetFormulario() {
     this.clienteSeleccionado = null;
+    this.modeloSeleccionadoId = null;
+    this.accesorioSeleccionadoId = null;
+    this.servicioSeleccionadoId = null;
     this.reparacion = {
       armazon: '',
       descripcion_falla: '',
       fecha_entrega_estimada: '',
       mano_obra: 0,
+      servicio_nombre: '',
       items: []
     };
-    this.refaccionTemp = { nombre: '', precio: null };
+    this.refaccionTemp = { id_articulo: null, nombre: '', precio: null };
     this.totalCalculado = 0;
   }
 

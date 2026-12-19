@@ -67,6 +67,21 @@
           </ion-card-header>
           <ion-card-content class="form-spacing">
             <div class="field-container">
+              <label class="custom-label">Seleccionar Modelo de Catálogo (Opcional)</label>
+              <ion-select
+                [ngModel]="modeloSeleccionadoId"
+                (ngModelChange)="onModeloArmazonSeleccionado($event)"
+                placeholder="-- Captura manual o elegir armazón --"
+                interface="popover"
+                class="custom-input"
+                style="margin-bottom: 10px;">
+                <ion-select-option [value]="null">-- Captura manual --</ion-select-option>
+                @for (arm of armazonesCatalogo; track arm.id_articulo) {
+                  <ion-select-option [value]="arm.id_articulo">
+                    {{ arm.marca ? arm.marca + ' - ' : '' }}{{ arm.nombre }} ({{ arm.codigo }})
+                  </ion-select-option>
+                }
+              </ion-select>
               <label class="custom-label">Marca / Modelo del Armazón</label>
               <ion-input 
                 [(ngModel)]="reparacion.armazon" 
@@ -97,6 +112,24 @@
           </ion-card-header>
           <ion-card-content class="ion-padding form-spacing">
             
+            <!-- Selector de Accesorios / Refacciones de Inventario -->
+            <div class="field-container">
+              <label class="custom-label">Elegir Accesorio / Artículo de Inventario (Opcional)</label>
+              <ion-select
+                [ngModel]="accesorioSeleccionadoId"
+                (ngModelChange)="onAccesorioSeleccionado($event)"
+                placeholder="-- Captura manual o elegir accesorio --"
+                interface="popover"
+                class="custom-input">
+                <ion-select-option [value]="null">-- Captura manual --</ion-select-option>
+                @for (acc of accesoriosCatalogo; track acc.id_articulo) {
+                  <ion-select-option [value]="acc.id_articulo">
+                    {{ acc.nombre }} ({{ acc.codigo }}) — ${{ acc.precio_venta | number:'1.2-2' }} (Stock: {{ acc.stock_actual }})
+                  </ion-select-option>
+                }
+              </ion-select>
+            </div>
+
             <!-- Insumos / Refacción Temp -->
             <ion-row class="ion-align-items-end">
               <ion-col size="12" size-md="6">
@@ -172,6 +205,21 @@
             <ion-row class="ion-align-items-center ion-margin-top">
               <ion-col size="12" size-md="6">
                 <div class="field-container">
+                  <label class="custom-label">Servicio de Catálogo (Opcional)</label>
+                  <ion-select
+                    [ngModel]="servicioSeleccionadoId"
+                    (ngModelChange)="onServicioSeleccionado($event)"
+                    placeholder="-- Elegir servicio o capturar monto --"
+                    interface="popover"
+                    class="custom-input"
+                    style="margin-bottom: 10px;">
+                    <ion-select-option [value]="null">-- Captura manual --</ion-select-option>
+                    @for (srv of serviciosCatalogo; track srv.id_articulo) {
+                      <ion-select-option [value]="srv.id_articulo">
+                        {{ srv.nombre }} — ${{ srv.precio_venta | number:'1.2-2' }}
+                      </ion-select-option>
+                    }
+                  </ion-select>
                   <label class="custom-label">Costo Mano de Obra / Servicio ($)</label>
                   <ion-input 
                     type="number" 
