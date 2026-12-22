@@ -28,6 +28,9 @@
       <ion-segment-button value="MICA">
         <ion-label style="font-weight: 500">Mica</ion-label>
       </ion-segment-button>
+      <ion-segment-button value="LENTE_CONTACTO">
+        <ion-label style="font-weight: 500">L. Contacto</ion-label>
+      </ion-segment-button>
       <ion-segment-button value="ACCESORIO">
         <ion-label style="font-weight: 500">Accesorio</ion-label>
       </ion-segment-button>
@@ -56,6 +59,23 @@
             [(ngModel)]="articulo.codigo"
             [readonly]="!articuloExistente"
             [placeholder]="tipoArticulo === 'SERVICIO' ? 'Se genera SRV-XXXXX automáticamente' : 'Selecciona una marca para generar código'"></ion-input>
+        </ion-item>
+
+        <ion-item lines="full" class="custom-item">
+          <ion-icon name="document-text-outline" slot="start" color="medium"></ion-icon>
+          @if (puedeEditarClaveSat) {
+            <ion-select label="Clave SAT (claveProdServ)" labelPlacement="stacked" [(ngModel)]="articulo.claveProdServ" interface="popover">
+              @for (sat of clavesSatOpciones; track sat.codigo) {
+                <ion-select-option [value]="sat.codigo">{{ sat.descripcion }}</ion-select-option>
+              }
+            </ion-select>
+          } @else {
+            <ion-input
+              label="Clave SAT (Solo Admin / Contador pueden modificarla)"
+              labelPlacement="stacked"
+              [value]="getDescripcionClaveSatActual()"
+              [readonly]="true"></ion-input>
+          }
         </ion-item>
 
         <ion-item lines="full" class="custom-item">
@@ -175,6 +195,37 @@
           <ion-item lines="full" class="custom-item">
             <ion-input label="Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
               placeholder="Ej. 70mm, Base 4"></ion-input>
+          </ion-item>
+        </ion-card-content>
+      </ion-card>
+    } @else if (tipoArticulo === 'LENTE_CONTACTO' || tipoArticulo === 'LC') {
+      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+        <ion-card-header style="padding-bottom: 5px;">
+          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES DE LENTE DE CONTACTO</ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-card-content style="padding-top: 0;">
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Tipo / Uso" labelPlacement="stacked" [(ngModel)]="articulo.material"
+              placeholder="Ej. Blando Esférico, Tórico, Multifocal, Cosmético"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Graduación / Poder / Color" labelPlacement="stacked" [(ngModel)]="articulo.color"
+              placeholder="Ej. -2.50 D, Azul, Transparente"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
+            <ion-input label="Presentación / Caja" labelPlacement="stacked" [(ngModel)]="articulo.forma"
+              placeholder="Ej. Caja x6 mensuales, Caja x30 diarios, Solución 360ml"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full" class="custom-item">
+            <ion-input label="Curva Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
+              placeholder="Ej. BC 8.6 / DIA 14.2"></ion-input>
           </ion-item>
         </ion-card-content>
       </ion-card>

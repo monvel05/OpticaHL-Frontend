@@ -20,6 +20,12 @@
         <ion-icon name="document-text-outline" slot="start"></ion-icon>
         Historial y Consultas
       </ion-button>
+      @if (puedeGestionarClavesSat) {
+        <ion-button (click)="activeTab = 'claves_sat'; cargarProductosSat()" [class.active-tab]="activeTab === 'claves_sat'">
+          <ion-icon name="key-outline" slot="start"></ion-icon>
+          Claves SAT Productos
+        </ion-button>
+      }
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -591,6 +597,79 @@
       </ion-card>
 
     </div>
+  }
+
+  <!-- ================================================================= -->
+  <!-- TAB 3: GESTIÓN DE CLAVES SAT POR PRODUCTO (ADMIN Y CONTADOR)      -->
+  <!-- ================================================================= -->
+  @if (activeTab === 'claves_sat' && puedeGestionarClavesSat) {
+    <ion-card class="section-card">
+      <ion-card-header>
+        <ion-card-title class="card-title-flex">
+          <span><ion-icon name="key-outline"></ion-icon> Claves SAT por Producto</span>
+        </ion-card-title>
+        <ion-card-subtitle>Asigna o modifica la claveProdServ de cada producto del catálogo (solo Administrador y Contador)</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <div style="display: flex; gap: 8px; margin-bottom: 14px; align-items: center;">
+          <ion-searchbar
+            [(ngModel)]="busquedaSat"
+            (ionInput)="cargarProductosSat()"
+            placeholder="Buscar producto por código, nombre, marca o categoría..."
+            [debounce]="350"
+            style="flex: 1;">
+          </ion-searchbar>
+          <ion-button fill="outline" (click)="cargarProductosSat()">
+            <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+          </ion-button>
+        </div>
+
+        @if (cargandoProductosSat) {
+          <div class="ion-text-center ion-padding"><ion-spinner name="crescent"></ion-spinner></div>
+        } @else {
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Marca</th>
+                  <th>Clave SAT (claveProdServ)</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (prod of productosSat; track prod.id_articulo) {
+                  <tr>
+                    <td><code>{{ prod.codigo }}</code></td>
+                    <td><strong>{{ prod.nombre }}</strong></td>
+                    <td>{{ prod.categoria }}</td>
+                    <td>{{ prod.marca || '-' }}</td>
+                    <td>
+                      <select class="table-select" [(ngModel)]="prod.clave_prod_serv">
+                        @for (sat of clavesProdServ; track sat.codigo) {
+                          <option [value]="sat.codigo">{{ sat.descripcion }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <ion-button size="small" color="primary" [disabled]="guardandoSatId === prod.id_articulo" (click)="guardarClaveSatProducto(prod)">
+                        {{ guardandoSatId === prod.id_articulo ? 'Guardando...' : 'Guardar' }}
+                      </ion-button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="ion-text-center">No se encontraron productos.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </ion-card-content>
+    </ion-card>
   }
 
   <!-- ================================================================= -->

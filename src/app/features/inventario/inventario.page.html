@@ -102,6 +102,9 @@
       <ion-segment-button value="MICA">
         <ion-label style="font-weight: 500">Micas/Cristales</ion-label>
       </ion-segment-button>
+      <ion-segment-button value="LENTE_CONTACTO">
+        <ion-label style="font-weight: 500">Lentes de Contacto</ion-label>
+      </ion-segment-button>
       <ion-segment-button value="ACCESORIO">
         <ion-label style="font-weight: 500">Accesorios</ion-label>
       </ion-segment-button>
@@ -197,7 +200,7 @@
                     <h3 class="prod-title">{{ producto.nombre }}</h3>
                     <div class="prod-subtitle">
                       @if ($any(producto).categoria !== 'SERVICIO') {
-                        <span>Marca: <strong>{{ producto.marca || 'Genérica' }}</strong></span>
+                        <span>Marca: <strong>{{ producto.marca || 'Varias Marcas' }}</strong></span>
                       } @else {
                         <span class="text-medium">Servicio / Laboratorio</span>
                       }
@@ -209,9 +212,16 @@
                   </div>
 
                   <div class="card-right">
-                    <ion-button fill="clear" size="small" (click)="editarProducto(producto)" class="btn-edit" title="Editar datos y existencias por sucursal">
-                      <ion-icon name="create-outline" slot="icon-only"></ion-icon>
-                    </ion-button>
+                    <div style="display: flex; align-items: center; gap: 2px;">
+                      <ion-button fill="clear" size="small" (click)="editarProducto(producto)" class="btn-edit" title="Editar datos y existencias por sucursal">
+                        <ion-icon name="create-outline" slot="icon-only"></ion-icon>
+                      </ion-button>
+                      @if (puedeGestionar) {
+                        <ion-button fill="clear" size="small" color="danger" (click)="confirmarEliminarProducto(producto)" title="Eliminar / Desactivar producto">
+                          <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+                        </ion-button>
+                      }
+                    </div>
 
                     @if ($any(producto).categoria !== 'SERVICIO') {
                       <div class="stock-control-stepper">

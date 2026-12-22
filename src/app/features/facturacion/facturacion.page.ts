@@ -16,6 +16,7 @@ import {
   closeOutline, checkmarkCircle, logoWhatsapp
 } from 'ionicons/icons';
 import { FacturacionService, ConceptoFactura } from '../../core/services/facturacion.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
 @Component({
@@ -34,13 +35,19 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
 })
 export class FacturacionPage implements OnInit {
   private facturacionService = inject(FacturacionService);
+  private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
 
   public parseFloat = parseFloat;
 
   // Control de Pestañas
-  activeTab: 'crear' | 'historial' = 'crear';
+  activeTab: 'crear' | 'historial' | 'claves_sat' = 'crear';
+  puedeGestionarClavesSat: boolean = false;
+  productosSat: any[] = [];
+  busquedaSat: string = '';
+  cargandoProductosSat: boolean = false;
+  guardandoSatId: number | null = null;
 
   // Formularios
   facturaForm!: FormGroup;
@@ -214,9 +221,45 @@ export class FacturacionPage implements OnInit {
   }
 
   ngOnInit() {
+    this.puedeGestionarClavesSat = this.authService.tieneRolesPermitidos(['ADMINISTRADOR', 'CONTADOR']);
     this.inicializarFormulario();
     this.cargarOrdenesDisponibles();
     this.cargarHistorialFacturas();
+  }
+
+  cargarProductosSat() {
+    if (!this.puedeGestionarClavesSat) return;
+    this.cargandoProductosSat = true;
+    this.facturacionService.obtenerProductosSat(this.busquedaSat).subscribe({
+      next: (res) => {
+        this.productosSat = res?.datos || [];
+        this.cargandoProductosSat = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.cargandoProductosSat = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  guardarClaveSatProducto(prod: any) {
+    if (!prod?.id_articulo || !prod?.clave_prod_serv) return;
+    this.guardandoSatId = prod.id_articulo;
+    this.facturacionService.actualizarClaveSatProducto(prod.id_articulo, prod.clave_prod_serv).subscribe({
+      next: (res) => {
+        this.guardandoSatId = null;
+        if (!res?.exito) {
+          alert(res?.mensaje || 'No se pudo actualizar la clave SAT.');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.guardandoSatId = null;
+        alert(err.error?.mensaje || 'Error al guardar la clave SAT.');
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   get regimenesCompatibles() {

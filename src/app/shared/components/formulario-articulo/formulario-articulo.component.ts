@@ -12,7 +12,7 @@ import {
   IonHeader, IonToolbar, IonButtons, IonButton, IonIcon, IonTitle, 
   IonContent, IonCard, IonCardHeader, IonCardSubtitle, IonCardContent, 
   IonItem, IonInput, IonGrid, IonRow, IonCol, IonTextarea,
-  IonSegment, IonSegmentButton, IonBadge, IonLabel,
+  IonSegment, IonSegmentButton, IonBadge, IonLabel, IonSelect, IonSelectOption,
   ModalController, AlertController 
 } from '@ionic/angular/standalone';
 import { SelectorEntidadComponent } from '../selector-entidad/selector-entidad.component';
@@ -22,6 +22,7 @@ import { ProveedorModalComponent } from '../proveedor-modal/proveedor-modal.comp
 import { InventarioService } from 'src/app/core/services/inventario.service';
 import { MarcaService } from 'src/app/core/services/marca.service';
 import { ProveedoresService } from 'src/app/core/services/proveedores.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 import { addIcons } from 'ionicons';
 import {
   barcodeOutline,
@@ -68,7 +69,9 @@ import {
     IonSegment,
     IonSegmentButton,
     IonBadge,
-    IonLabel
+    IonLabel,
+    IonSelect,
+    IonSelectOption
   ],
   templateUrl: './formulario-articulo.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -82,14 +85,25 @@ export class FormularioArticuloComponent implements OnInit {
   private inventarioService = inject(InventarioService);
   private marcaService = inject(MarcaService);
   private proveedoresService = inject(ProveedoresService);
+  private authService = inject(AuthService);
   private alertController = inject(AlertController);
   private cdr = inject(ChangeDetectorRef);
 
   tituloVista: string = '';
+  puedeEditarClaveSat: boolean = false;
+
+  clavesSatOpciones = [
+    { codigo: '42142901', descripcion: '42142901 - Anteojos / Armazón' },
+    { codigo: '42142902', descripcion: '42142902 - Micas / Material óptico' },
+    { codigo: '42142904', descripcion: '42142904 - Accesorios / Tornillos / Refacciones' },
+    { codigo: '42142900', descripcion: '42142900 - Servicios / Capas / Tratamientos' },
+    { codigo: '42142913', descripcion: '42142913 - Lentes de Contacto' }
+  ];
 
   articulo: any = {
     codigo: '',
     nombre: '',
+    claveProdServ: '42142901',
     marcaId: null,
     marcaNombre: '',
     proveedorId: 1,
@@ -134,6 +148,7 @@ export class FormularioArticuloComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.puedeEditarClaveSat = this.authService.tieneRolesPermitidos(['ADMINISTRADOR', 'CONTADOR']);
     this.definirTituloYValores();
     this.cargarMarcas();
     this.cargarProveedores();
@@ -170,6 +185,7 @@ export class FormularioArticuloComponent implements OnInit {
         ...this.articulo,
         codigo: this.articuloExistente.codigo || '',
         nombre: this.articuloExistente.nombre || '',
+        claveProdServ: this.articuloExistente.clave_prod_serv || this.obtenerClaveSatDefault(this.tipoArticulo),
         precio: this.articuloExistente.precio_venta || 0,
         costo: this.articuloExistente.costo || 0,
         stockMinimo: this.articuloExistente.stock_minimo || 1,
@@ -326,6 +342,29 @@ export class FormularioArticuloComponent implements OnInit {
     }
   }
 
+  obtenerClaveSatDefault(cat: string): string {
+    switch (String(cat || '').toUpperCase()) {
+      case 'MICA':
+      case 'S':
+        return '42142902';
+      case 'ACCESORIO':
+      case 'A':
+        return '42142904';
+      case 'SERVICIO':
+        return '42142900';
+      case 'LENTE_CONTACTO':
+      case 'LC':
+        return '42142913';
+      default:
+        return '42142901';
+    }
+  }
+
+  getDescripcionClaveSatActual(): string {
+    const found = this.clavesSatOpciones.find(c => c.codigo === this.articulo.claveProdServ);
+    return found ? found.descripcion : (this.articulo.claveProdServ || '42142901');
+  }
+
   definirTituloYValores() {
     switch (this.tipoArticulo) {
       case 'ARMAZON':
@@ -338,6 +377,11 @@ export class FormularioArticuloComponent implements OnInit {
         this.tituloVista = 'Mica / Cristal';
         this.tipoArticulo = 'MICA';
         break;
+      case 'LENTE_CONTACTO':
+      case 'LC':
+        this.tituloVista = 'Lente de Contacto';
+        this.tipoArticulo = 'LENTE_CONTACTO';
+        break;
       case 'ACCESORIO':
       case 'A':
         this.tituloVista = 'Accesorio';
@@ -349,6 +393,9 @@ export class FormularioArticuloComponent implements OnInit {
         break;
       default:
         this.tituloVista = 'Artículo';
+    }
+    if (!this.articuloExistente) {
+      this.articulo.claveProdServ = this.obtenerClaveSatDefault(this.tipoArticulo);
     }
   }
 
@@ -367,12 +414,19 @@ export class FormularioArticuloComponent implements OnInit {
   }
 
   onMarcaSelected(marca: any) {
-    this.articulo.marcaId = marca.id;
-    this.articulo.marcaNombre = marca.nombre;
-    if (marca.id_proveedor) {
-      this.articulo.proveedorId = marca.id_proveedor;
+    const marcaFull = this.marcasDisponibles.find(m => m.id === marca.id || m.nombre === marca.nombre) || marca;
+    this.articulo.marcaId = marcaFull.id;
+    this.articulo.marcaNombre = marcaFull.nombre;
+    if (marcaFull.id_proveedor) {
+      const idProv = Number(marcaFull.id_proveedor);
+      this.articulo.proveedorId = idProv;
+      const provObj = this.proveedoresDisponibles.find(p => Number(p.id) === idProv);
+      if (provObj) {
+        this.articulo.proveedorNombre = provObj.nombre;
+      }
     }
-    this.actualizarCodigoAutomatico({ id_marca: marca.id, marca: marca.nombre, prefijo: marca.prefijo_codigo });
+    this.actualizarCodigoAutomatico({ id_marca: marcaFull.id, marca: marcaFull.nombre, prefijo: marcaFull.prefijo_codigo });
+    this.cdr.markForCheck();
   }
 
   stockTotalCalculado(): number {
@@ -397,6 +451,7 @@ export class FormularioArticuloComponent implements OnInit {
       codigo: this.articulo.codigo || 'AUTO',
       nombre: this.articulo.nombre,
       categoria: this.tipoArticulo,
+      clave_prod_serv: this.articulo.claveProdServ || this.obtenerClaveSatDefault(this.tipoArticulo),
       id_proveedor: this.articulo.proveedorId || 1,
       id_marca: this.articulo.marcaId || null,
       costo: esServicio ? 0 : (Number(this.articulo.costo) || 0),

@@ -86,6 +86,16 @@ export class FacturacionService {
     return this.http.get(`${this.apiUrl}/obtenerFacturas`, { params });
   }
 
+  obtenerProductosSat(busqueda?: string): Observable<any> {
+    let params = new HttpParams();
+    if (busqueda && busqueda.trim() !== '') params = params.set('busqueda', busqueda.trim());
+    return this.http.get(`${this.apiUrl}/productos-sat`, { params });
+  }
+
+  actualizarClaveSatProducto(idArticulo: number, claveProdServ: string): Observable<any> {
+    return this.http.put(`${this.apiUrl}/productos-sat/${idArticulo}`, { clave_prod_serv: claveProdServ });
+  }
+
   /**
    * Cancela una factura existente en el SAT
    */

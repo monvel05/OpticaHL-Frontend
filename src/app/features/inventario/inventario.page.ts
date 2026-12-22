@@ -73,7 +73,8 @@ import {
   funnelOutline,
   barcodeOutline,
   printOutline,
-  swapHorizontalOutline
+  swapHorizontalOutline,
+  trashOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -173,8 +174,13 @@ export class InventarioPage implements OnInit {
       funnelOutline,
       barcodeOutline,
       printOutline,
-      swapHorizontalOutline
+      swapHorizontalOutline,
+      trashOutline
     });
+  }
+
+  get puedeGestionar(): boolean {
+    return this.authService.tieneRolesPermitidos(['ADMINISTRADOR', 'INVENTARIO']);
   }
 
   ngOnInit() {
@@ -381,6 +387,35 @@ export class InventarioPage implements OnInit {
     if (data) {
       this.cargarDatos();
     }
+  }
+
+  async confirmarEliminarProducto(producto: Articulo) {
+    if (!producto.id_articulo) return;
+    const alert = await this.alertCtrl.create({
+      header: 'Eliminar Artículo',
+      message: `¿Estás seguro de desactivar "${producto.nombre}" (${producto.codigo}) del inventario?`,
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Sí, Eliminar',
+          role: 'destructive',
+          handler: () => {
+            this.inventarioService.desactivarArticulo(producto.id_articulo!).subscribe({
+              next: async () => {
+                const t = await this.toastCtrl.create({ message: 'Artículo eliminado del catálogo.', duration: 2500, color: 'success' });
+                await t.present();
+                this.cargarDatos();
+              },
+              error: async () => {
+                const t = await this.toastCtrl.create({ message: 'No se pudo eliminar el artículo.', duration: 2500, color: 'danger' });
+                await t.present();
+              }
+            });
+          }
+        }
+      ]
+    });
+    await alert.present();
   }
 
   verDetalleSucursal(sucursal: any) {
