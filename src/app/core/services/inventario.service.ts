@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of } from 'rxjs';
-import { tap, map, catchError } from 'rxjs/operators';
+import { tap, map, catchError, timeout } from 'rxjs/operators';
 import { environment } from '@env';
 
 // Interfaz mapeada al 100% con la base de datos
@@ -29,6 +29,12 @@ export interface Articulo {
   ubicacion_estante?: string;
 }
 
+export interface InventarioResumen {
+  total_articulos: number;
+  valor_total: number;
+  stock_critico_total: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -39,11 +45,9 @@ export class InventarioService {
 
   // Estado compartido para la sincronización multi-sucursal en tiempo real
   private articulos$ = new BehaviorSubject<Articulo[]>([]);
+  private resumen$ = new BehaviorSubject<InventarioResumen | null>(null);
 
-  constructor() {
-    // Inicializa la carga de datos apuntando por defecto a la Sucursal Matriz (HL01)
-    this.cargarArticulos('HL01', 'Z', 1, 50, true);
-  }
+  constructor() {}
 
   // ==========================================
   // SINCRO EN TIEMPO REAL CON PAGINACIÓN Y CATEGORÍA
@@ -56,17 +60,33 @@ export class InventarioService {
     page: number = 1,
     limit: number = 50,
     reset: boolean = true,
+    q: string = '',
+    soloAlertas: boolean = false,
   ): Promise<boolean> {
     return new Promise((resolve) => {
-      // Agregamos &categoria=${categoria} a la URL
-      const url = `${this.URL_INVENTARIO}/general?id_sucursal=${idSucursal}&categoria=${categoria}&page=${page}&limit=${limit}`;
+      const params: Record<string, string> = {
+        id_sucursal: idSucursal,
+        categoria,
+        page: String(page),
+        limit: String(limit),
+      };
+      if (q && q.trim()) params['q'] = q.trim();
+      if (soloAlertas) params['solo_alertas'] = '1';
 
-      this.http.get<{ success: boolean; data: Articulo[] }>(url).subscribe({
+      this.http.get<{ success: boolean; data: Articulo[]; resumen?: InventarioResumen; has_more?: boolean }>(
+        `${this.URL_INVENTARIO}/general`,
+        { params }
+      ).pipe(
+        timeout(15000)
+      ).subscribe({
         next: (res) => {
           if (res.success) {
+            if (reset && res.resumen) {
+              this.resumen$.next(res.resumen);
+            }
             const datosActuales = reset ? [] : this.articulos$.getValue();
             this.articulos$.next([...datosActuales, ...res.data]);
-            resolve(res.data.length === limit);
+            resolve(typeof res.has_more === 'boolean' ? res.has_more : res.data.length === limit);
           } else {
             resolve(false);
           }
@@ -82,6 +102,11 @@ export class InventarioService {
   /** Expone el stream para actualización automática de las pantallas */
   getArticulosStream(): Observable<Articulo[]> {
     return this.articulos$.asObservable();
+  }
+
+  /** Expone el resumen global (no limitado a la página de 50) */
+  getResumenStream(): Observable<InventarioResumen | null> {
+    return this.resumen$.asObservable();
   }
 
   // ==========================================

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -42,6 +42,7 @@ import { addIcons } from 'ionicons';
 import {
   InventarioService,
   Articulo,
+  InventarioResumen,
 } from '../../core/services/inventario.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
@@ -142,6 +143,8 @@ export class InventarioPage implements OnInit {
   private toastCtrl = inject(ToastController);
   private provService = inject(ProveedoresService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private yaCargoInicial = false;
 
   // Modales de Kardex, Lotes/Caducidad, Importación Masiva y Recompra LC
   modalKardexAbierto = false;
@@ -182,10 +185,12 @@ export class InventarioPage implements OnInit {
   limit: number = 50;
   hayMasDatos: boolean = true;
 
-  // KPIs Calculados
+  // KPIs Calculados (globales desde backend cuando están disponibles)
   kpiTotalArticulos: number = 0;
   kpiValorTotal: number = 0;
   kpiStockCritico: number = 0;
+  private resumenGlobal: InventarioResumen | null = null;
+  private huboBusquedaBackend = false;
 
   productos: Articulo[] = [];
   productosFiltrados: Articulo[] = [];
@@ -266,16 +271,26 @@ export class InventarioPage implements OnInit {
     });
 
     this.inventarioService
+      .getResumenStream()
+      .subscribe((resumen: InventarioResumen | null) => {
+        this.resumenGlobal = resumen;
+        this.recalcularKPIs();
+        this.cdr.detectChanges();
+      });
+
+    this.inventarioService
       .getArticulosStream()
       .subscribe((data: Articulo[]) => {
         this.productos = data;
         this.recalcularKPIs();
         this.filtrar();
         this.isLoading = false;
+        this.cdr.detectChanges();
       });
 
     this.cargarDatos();
     this.cargarAlertasCaducidad();
+    this.yaCargoInicial = true;
   }
 
   /**
@@ -283,6 +298,10 @@ export class InventarioPage implements OnInit {
    * que el usuario entra o regresa a la pestaña de Inventario.
    */
   ionViewWillEnter() {
+    if (this.yaCargoInicial) {
+      this.yaCargoInicial = false;
+      return;
+    }
     this.cargarDatos();
     this.cargarAlertasCaducidad();
   }
@@ -291,19 +310,27 @@ export class InventarioPage implements OnInit {
     this.page = 1;
     this.hayMasDatos = true;
     this.isLoading = true;
+    this.cdr.detectChanges();
 
     const sucursalTarget = this.sucursalModo === 'TODAS' ? 'TODAS' : this.idSucursalActual;
 
-    const trajoMas = await this.inventarioService.cargarArticulos(
-      sucursalTarget,
-      this.segmentoActual,
-      this.page,
-      this.limit,
-      true,
-    );
+    try {
+      const trajoMas = await this.inventarioService.cargarArticulos(
+        sucursalTarget,
+        this.segmentoActual,
+        this.page,
+        this.limit,
+        true,
+        this.searchTerm,
+        this.soloAlertas,
+      );
 
-    if (!trajoMas) {
-      this.hayMasDatos = false;
+      if (!trajoMas) {
+        this.hayMasDatos = false;
+      }
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 
@@ -328,6 +355,8 @@ export class InventarioPage implements OnInit {
       this.page,
       this.limit,
       false,
+      this.searchTerm,
+      this.soloAlertas,
     );
 
     if (!trajoMas) {
@@ -359,6 +388,12 @@ export class InventarioPage implements OnInit {
   }
 
   recalcularKPIs() {
+    if (this.resumenGlobal && !this.searchTerm) {
+      this.kpiTotalArticulos = this.resumenGlobal.total_articulos;
+      this.kpiValorTotal = this.resumenGlobal.valor_total;
+      this.kpiStockCritico = this.resumenGlobal.stock_critico_total;
+      return;
+    }
     this.kpiTotalArticulos = this.productos.length;
     this.kpiValorTotal = this.productos.reduce((sum, p) => sum + (Number(p.precio_venta || 0) * Number(p.stock_actual || 0)), 0);
     this.kpiStockCritico = this.productos.filter(p => p.categoria !== 'SERVICIO' && Number(p.stock_actual) <= Number(p.stock_minimo)).length;
@@ -390,29 +425,33 @@ export class InventarioPage implements OnInit {
 
   onSearchChange(event: any) {
     this.searchTerm = event.detail.value?.toLowerCase() || '';
-    this.filtrar();
+    const tieneTexto = this.searchTerm.trim() !== '';
+    if (this.hayMasDatos || tieneTexto || this.huboBusquedaBackend) {
+      this.huboBusquedaBackend = tieneTexto;
+      this.cargarDatos();
+    } else {
+      this.filtrar();
+    }
   }
 
   toggleFiltroAlertas() {
     this.soloAlertas = !this.soloAlertas;
-    if (this.soloAlertas && this.segmentoActual === 'sucursales') {
+    if (this.segmentoActual === 'sucursales') {
       this.segmentoActual = 'ARMAZON';
-      this.cargarDatos();
-      this.mostrarToast('Filtro activado: mostrando artículos con stock crítico', 'warning');
-      return;
     }
-    this.filtrar();
-    if (this.soloAlertas) {
-      const count = this.productosFiltrados.length;
-      this.mostrarToast(
-        count > 0
-          ? `Stock crítico: ${count} artículo(s) por debajo o igual al mínimo`
-          : 'No hay artículos con stock crítico en esta categoría',
-        count > 0 ? 'warning' : 'success'
-      );
-    } else {
-      this.mostrarToast('Mostrando todos los artículos', 'success');
-    }
+    this.cargarDatos().then(() => {
+      if (this.soloAlertas) {
+        const count = this.kpiStockCritico || this.productosFiltrados.length;
+        this.mostrarToast(
+          count > 0
+            ? `Stock crítico: ${count} artículo(s) por debajo o igual al mínimo`
+            : 'No hay artículos con stock crítico en esta categoría',
+          count > 0 ? 'warning' : 'success'
+        );
+      } else {
+        this.mostrarToast('Mostrando todos los artículos', 'success');
+      }
+    });
   }
 
   async abrirModalMarcas() {

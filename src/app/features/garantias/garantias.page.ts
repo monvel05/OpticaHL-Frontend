@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription, finalize, timeout } from 'rxjs';
 import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton,
   IonButton, IonIcon, IonCard, IonCardHeader, IonCardTitle, IonCardContent,
@@ -19,6 +20,7 @@ import { AuthService } from '../../core/services/auth.service';
   selector: 'app-garantias',
   templateUrl: './garantias.page.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule, FormsModule,
     IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton,
@@ -27,7 +29,7 @@ import { AuthService } from '../../core/services/auth.service';
     IonBadge, IonSearchbar, IonSpinner, IonChip
   ]
 })
-export class GarantiasPage implements OnInit {
+export class GarantiasPage implements OnInit, OnDestroy {
   garantias: any[] = [];
   cargando = false;
   filtroEstado = 'TODAS';
@@ -49,10 +51,13 @@ export class GarantiasPage implements OnInit {
   };
   guardando = false;
 
+  private garantiasSub: Subscription | null = null;
+
   constructor(
     private garantiaService: GarantiaService,
     private authService: AuthService,
-    private toastCtrl: ToastController
+    private toastCtrl: ToastController,
+    private cdr: ChangeDetectorRef
   ) {
     addIcons({
       shieldCheckmarkOutline, searchOutline, addCircleOutline,
@@ -64,19 +69,34 @@ export class GarantiasPage implements OnInit {
     this.cargarGarantias();
   }
 
+  ngOnDestroy() {
+    this.garantiasSub?.unsubscribe();
+  }
+
   cargarGarantias() {
+    this.garantiasSub?.unsubscribe();
     this.cargando = true;
-    this.garantiaService.obtenerGarantias({
+    this.cdr.detectChanges();
+
+    this.garantiasSub = this.garantiaService.obtenerGarantias({
       estado: this.filtroEstado,
       q: this.busqueda
-    }).subscribe({
+    }).pipe(
+      timeout(15000),
+      finalize(() => {
+        this.cargando = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
       next: (res) => {
         this.garantias = res?.data || [];
-        this.cargando = false;
+        this.cdr.detectChanges();
       },
-      error: () => {
-        this.cargando = false;
-        this.mostrarToast('Error al cargar garantías', 'danger');
+      error: (err) => {
+        const msg = err?.name === 'TimeoutError'
+          ? 'La consulta de garantías tardó demasiado. Intenta nuevamente.'
+          : 'Error al cargar garantías';
+        this.mostrarToast(msg, 'danger');
       }
     });
   }
@@ -86,10 +106,16 @@ export class GarantiasPage implements OnInit {
     this.buscandoOrden = true;
     this.ordenEncontrada = null;
     this.itemsOrden = [];
+    this.cdr.detectChanges();
 
-    this.garantiaService.buscarOrden(this.folioBusqueda).subscribe({
-      next: (res) => {
+    this.garantiaService.buscarOrden(this.folioBusqueda).pipe(
+      timeout(15000),
+      finalize(() => {
         this.buscandoOrden = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
+      next: (res) => {
         this.ordenEncontrada = res?.data?.orden || null;
         this.itemsOrden = res?.data?.items || [];
         if (this.ordenEncontrada) {
@@ -99,9 +125,9 @@ export class GarantiasPage implements OnInit {
             this.seleccionarItemOrden(this.itemsOrden[0]);
           }
         }
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        this.buscandoOrden = false;
         this.mostrarToast(err?.error?.message || 'No se encontró la orden', 'warning');
       }
     });
@@ -121,14 +147,20 @@ export class GarantiasPage implements OnInit {
     }
 
     this.guardando = true;
+    this.cdr.detectChanges();
     const payload = {
       ...this.nuevaGarantia,
       id_sucursal: this.authService.obtenerSucursalActual() || 'HL01'
     };
 
-    this.garantiaService.crearGarantia(payload).subscribe({
-      next: (res) => {
+    this.garantiaService.crearGarantia(payload).pipe(
+      timeout(15000),
+      finalize(() => {
         this.guardando = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
+      next: (res) => {
         this.mostrarToast(`Garantía ${res?.data?.folio_garantia || ''} registrada`, 'success');
         this.ordenEncontrada = null;
         this.itemsOrden = [];
@@ -145,7 +177,6 @@ export class GarantiasPage implements OnInit {
         this.cargarGarantias();
       },
       error: (err) => {
-        this.guardando = false;
         this.mostrarToast(err?.error?.message || 'Error al registrar garantía', 'danger');
       }
     });
