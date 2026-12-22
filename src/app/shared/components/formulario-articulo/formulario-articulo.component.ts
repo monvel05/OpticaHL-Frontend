@@ -222,7 +222,17 @@ export class FormularioArticuloComponent implements OnInit {
   }
 
   actualizarCodigoAutomatico(opts: { id_marca?: number | null; marca?: string; prefijo?: string; categoria?: string }) {
-    if (this.articuloExistente) return;
+    if (
+      this.articuloExistente &&
+      opts.marca &&
+      this.articuloExistente.marca &&
+      opts.marca.toLowerCase().trim() === String(this.articuloExistente.marca).toLowerCase().trim() &&
+      this.articuloExistente.codigo
+    ) {
+      this.articulo.codigo = this.articuloExistente.codigo;
+      this.cdr.markForCheck();
+      return;
+    }
     this.inventarioService.obtenerSiguienteCodigo(opts).subscribe({
       next: (res) => {
         if (res && res.codigo) {
