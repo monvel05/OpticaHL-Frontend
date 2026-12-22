@@ -6,68 +6,46 @@
     <ion-title style="font-weight: bold">Gestión e Inventario General</ion-title>
     <ion-buttons slot="end">
       <app-boton-soporte></app-boton-soporte>
-      <!-- Botón Traslados -->
-      <ion-button (click)="abrirModalTraslados()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Traslados entre Sucursales">
-        <ion-icon slot="start" name="swap-horizontal-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Traslados</span>
-      </ion-button>
-      <!-- Botón Corte de Inventario -->
-      <ion-button (click)="abrirModalCorteInventario()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Corte de Inventario por Fecha, Marca y Proveedor">
-        <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Corte</span>
-      </ion-button>
-      <!-- Botón Marcas -->
-      <ion-button (click)="abrirModalMarcas()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Catálogo de Marcas">
-        <ion-icon slot="start" name="pricetag-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Marcas</span>
-      </ion-button>
-      <!-- Botón Proveedores -->
-      <ion-button (click)="abrirModalProveedores()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Catálogo de Proveedores">
-        <ion-icon slot="start" name="business-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Proveedores</span>
-      </ion-button>
-      <!-- Botón Reimprimir Etiquetas Zebra -->
-      <ion-button (click)="reimprimirEtiquetaRapida()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Reimprimir Etiqueta Código de Barras">
-        <ion-icon slot="start" name="barcode-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Etiquetas</span>
-      </ion-button>
-      <!-- Botón Importar CSV / Excel -->
-      <ion-button (click)="abrirModalImportar()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Carga Masiva CSV / Excel">
-        <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Importar</span>
-      </ion-button>
-      <!-- Botón Caducidades LC -->
-      <ion-button (click)="abrirModalCaducidades()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px; position: relative;" title="Alertas de Caducidad y Lotes">
-        <ion-icon slot="start" name="hourglass-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Caducidades</span>
+
+      <!-- Toggle Compacto de Herramientas de Inventario -->
+      <ion-button
+        (click)="mostrarHerramientas = !mostrarHerramientas"
+        [fill]="mostrarHerramientas ? 'solid' : 'outline'"
+        color="light"
+        size="small"
+        style="font-weight: bold; margin-right: 6px; position: relative;"
+        title="Mostrar u ocultar herramientas (Traslados, Marcas, Importar, Caducidades, Garantías)"
+      >
+        <ion-icon slot="start" name="apps-outline"></ion-icon>
+        <span>Herramientas</span>
         @if (alertasCaducidad.length > 0) {
-          <ion-badge color="warning" style="margin-left: 4px; font-size: 10px;">{{ alertasCaducidad.length }}</ion-badge>
+          <ion-badge color="warning" style="margin-left: 5px; font-size: 10px;">{{ alertasCaducidad.length }}</ion-badge>
         }
-      </ion-button>
-      <!-- Botón Recompra Lentes de Contacto -->
-      <ion-button (click)="abrirModalRecompra()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Recordatorios de Recompra Lentes de Contacto">
-        <ion-icon slot="start" name="mail-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Recompra LC</span>
-      </ion-button>
-      <!-- Botón Garantías -->
-      <ion-button (click)="irAGarantias()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Control de Garantías y Devoluciones">
-        <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
-        <span class="ion-hide-sm-down">Garantías</span>
+        <ion-icon slot="end" [name]="mostrarHerramientas ? 'chevron-up-outline' : 'chevron-down-outline'" style="font-size: 14px; margin-left: 4px;"></ion-icon>
       </ion-button>
 
       <ion-button (click)="agregarProducto()" fill="solid" color="success" size="small" style="font-weight: bold; margin-right: 6px;">
         <ion-icon slot="start" name="add-outline"></ion-icon>
-        Nuevo Artículo
+        <span class="ion-hide-sm-down">Nuevo Artículo</span>
       </ion-button>
 
-      <ion-button (click)="toggleFiltroAlertas()" [title]="soloAlertas ? 'Mostrar Todos' : 'Stock Crítico'">
+      <!-- Campana: Filtro de Stock Crítico -->
+      <ion-button
+        (click)="toggleFiltroAlertas()"
+        [title]="soloAlertas ? 'Mostrando solo stock crítico (clic para ver todos)' : 'Filtrar artículos con stock crítico'"
+        style="position: relative;"
+      >
         <ion-icon
           slot="icon-only"
           [name]="soloAlertas ? 'notifications' : 'notifications-outline'"
           [style.color]="soloAlertas ? '#ffdd00' : '#fff'"
-          style="font-size: 24px"
-        >
-        </ion-icon>
+          style="font-size: 22px"
+        ></ion-icon>
+        @if (kpiStockCritico > 0) {
+          <ion-badge color="warning" style="position: absolute; top: 2px; right: 2px; font-size: 10px; padding: 2px 4px; border-radius: 999px;">
+            {{ kpiStockCritico }}
+          </ion-badge>
+        }
       </ion-button>
 
       <ion-button (click)="cargarDatos()" title="Sincronizar Datos">
@@ -75,6 +53,58 @@
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
+
+  <!-- PANEL COMPACTO TOGGLE DE HERRAMIENTAS -->
+  @if (mostrarHerramientas) {
+    <div style="background: rgba(127, 29, 29, 0.96); padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.16);">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+        <span style="color: #fecaca; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-right: 4px;">Catálogos &amp; Operaciones:</span>
+        <ion-button (click)="abrirModalTraslados()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="swap-horizontal-outline"></ion-icon>
+          Traslados
+        </ion-button>
+        <ion-button (click)="abrirModalCorteInventario()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
+          Corte
+        </ion-button>
+        <ion-button (click)="abrirModalMarcas()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="pricetag-outline"></ion-icon>
+          Marcas
+        </ion-button>
+        <ion-button (click)="abrirModalProveedores()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="business-outline"></ion-icon>
+          Proveedores
+        </ion-button>
+        <ion-button (click)="reimprimirEtiquetaRapida()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="barcode-outline"></ion-icon>
+          Etiquetas
+        </ion-button>
+        <ion-button (click)="abrirModalImportar()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
+          Importar CSV
+        </ion-button>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+        <span style="color: #fde68a; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-right: 4px;">Control:</span>
+        <ion-button (click)="abrirModalCaducidades()" fill="outline" color="warning" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="hourglass-outline"></ion-icon>
+          Caducidades
+          @if (alertasCaducidad.length > 0) {
+            <ion-badge color="warning" style="margin-left: 4px; font-size: 10px;">{{ alertasCaducidad.length }}</ion-badge>
+          }
+        </ion-button>
+        <ion-button (click)="abrirModalRecompra()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="mail-outline"></ion-icon>
+          Recompra LC
+        </ion-button>
+        <ion-button (click)="irAGarantias()" fill="outline" color="light" size="small" style="font-weight: 600;">
+          <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
+          Garantías
+        </ion-button>
+      </div>
+    </div>
+  }
 
   <!-- BARRA DE BÚSQUEDA Y FILTRO TOGGLE DE SUCURSAL -->
   <ion-toolbar color="primary">
@@ -145,6 +175,18 @@
   <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
     <ion-refresher-content pullingText="Desliza para actualizar..." refreshingSpinner="circles"></ion-refresher-content>
   </ion-refresher>
+
+  @if (soloAlertas && segmentoActual !== 'sucursales') {
+    <div style="background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; border-radius: 10px; padding: 8px 14px; margin: 0 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600;">
+        <ion-icon name="notifications" color="warning"></ion-icon>
+        <span>Filtro activo: Mostrando solo artículos con stock crítico (&le; mínimo)</span>
+      </div>
+      <ion-button size="small" fill="outline" color="warning" (click)="toggleFiltroAlertas()">
+        Ver todos
+      </ion-button>
+    </div>
+  }
 
   <!-- TARJETAS DE KPIs EJECUTIVOS DE INVENTARIO -->
   @if (segmentoActual !== 'sucursales') {

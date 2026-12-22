@@ -24,10 +24,9 @@
         </ion-card-title>
       </ion-card-header>
       <ion-card-content>
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
-          <ion-item fill="outline" style="flex: 1; min-width: 220px;">
-            <ion-label position="stacked">Buscar Folio de Nota / Orden</ion-label>
-            <ion-input [(ngModel)]="folioBusqueda" placeholder="Ej. ORD-HL01-..." (keyup.enter)="buscarOrden()"></ion-input>
+        <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px;">
+          <ion-item lines="full" style="flex: 1; min-width: 220px;">
+            <ion-input label="Buscar Folio de Nota / Orden" labelPlacement="stacked" [(ngModel)]="folioBusqueda" placeholder="Ej. ORD-HL01-..." (keyup.enter)="buscarOrden()"></ion-input>
           </ion-item>
           <ion-button color="primary" (click)="buscarOrden()" [disabled]="buscandoOrden" style="height: 44px;">
             <ion-icon name="search-outline" slot="start"></ion-icon>
@@ -53,14 +52,12 @@
         }
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
-          <ion-item fill="outline">
-            <ion-label position="stacked">Folio de Orden *</ion-label>
-            <ion-input [(ngModel)]="nuevaGarantia.folio_orden" placeholder="ORD-..."></ion-input>
+          <ion-item lines="full">
+            <ion-input label="Folio de Orden *" labelPlacement="stacked" [(ngModel)]="nuevaGarantia.folio_orden" placeholder="ORD-..."></ion-input>
           </ion-item>
 
-          <ion-item fill="outline">
-            <ion-label position="stacked">Tipo de Movimiento</ion-label>
-            <ion-select [(ngModel)]="nuevaGarantia.tipo_garantia" interface="popover">
+          <ion-item lines="full">
+            <ion-select label="Tipo de Movimiento" labelPlacement="stacked" [(ngModel)]="nuevaGarantia.tipo_garantia" interface="popover">
               <ion-select-option value="CAMBIO_SIN_COSTO">Cambio sin costo</ion-select-option>
               <ion-select-option value="GARANTIA_PROVEEDOR">Garantía con proveedor</ion-select-option>
               <ion-select-option value="DEVOLUCION">Devolución</ion-select-option>
@@ -68,20 +65,17 @@
             </ion-select>
           </ion-item>
 
-          <ion-item fill="outline">
-            <ion-label position="stacked">Producto / Armazón / Mica</ion-label>
-            <ion-input [(ngModel)]="nuevaGarantia.descripcion_producto" placeholder="Descripción del artículo"></ion-input>
+          <ion-item lines="full">
+            <ion-input label="Producto / Armazón / Mica" labelPlacement="stacked" [(ngModel)]="nuevaGarantia.descripcion_producto" placeholder="Descripción del artículo"></ion-input>
           </ion-item>
 
-          <ion-item fill="outline">
-            <ion-label position="stacked">Costo al Cliente ($)</ion-label>
-            <ion-input type="number" [(ngModel)]="nuevaGarantia.costo_cliente" min="0"></ion-input>
+          <ion-item lines="full">
+            <ion-input type="number" label="Costo al Cliente ($)" labelPlacement="stacked" [(ngModel)]="nuevaGarantia.costo_cliente" min="0"></ion-input>
           </ion-item>
         </div>
 
-        <ion-item fill="outline" style="margin-top: 10px;">
-          <ion-label position="stacked">Motivo / Falla reportada *</ion-label>
-          <ion-textarea [(ngModel)]="nuevaGarantia.motivo" rows="2" placeholder="Ej. Defecto de fábrica en bisagra, desprendimiento de antirreflejante..."></ion-textarea>
+        <ion-item lines="full" style="margin-top: 10px;">
+          <ion-textarea label="Motivo / Falla reportada *" labelPlacement="stacked" [(ngModel)]="nuevaGarantia.motivo" rows="2" placeholder="Ej. Defecto de fábrica en bisagra, desprendimiento de antirreflejante..."></ion-textarea>
         </ion-item>
 
         <div style="display: flex; justify-content: flex-end; margin-top: 12px;">

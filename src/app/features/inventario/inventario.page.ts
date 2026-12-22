@@ -85,7 +85,10 @@ import {
   hourglassOutline,
   calendarOutline,
   mailOutline,
-  closeOutline
+  closeOutline,
+  appsOutline,
+  chevronDownOutline,
+  chevronUpOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -164,6 +167,8 @@ export class InventarioPage implements OnInit {
   whatsappHabilitado = false;
   cargandoRecompra = false;
 
+  mostrarHerramientas = false;
+
   segmentoActual: string = 'ARMAZON';
   searchTerm: string = '';
   soloAlertas: boolean = false;
@@ -221,7 +226,10 @@ export class InventarioPage implements OnInit {
       hourglassOutline,
       calendarOutline,
       mailOutline,
-      closeOutline
+      closeOutline,
+      appsOutline,
+      chevronDownOutline,
+      chevronUpOutline
     });
   }
 
@@ -346,6 +354,7 @@ export class InventarioPage implements OnInit {
     this.idSucursalActual = event.detail.value;
     if (this.sucursalModo === 'POR_SUCURSAL') {
       this.cargarDatos();
+      this.cargarAlertasCaducidad();
     }
   }
 
@@ -386,7 +395,24 @@ export class InventarioPage implements OnInit {
 
   toggleFiltroAlertas() {
     this.soloAlertas = !this.soloAlertas;
+    if (this.soloAlertas && this.segmentoActual === 'sucursales') {
+      this.segmentoActual = 'ARMAZON';
+      this.cargarDatos();
+      this.mostrarToast('Filtro activado: mostrando artículos con stock crítico', 'warning');
+      return;
+    }
     this.filtrar();
+    if (this.soloAlertas) {
+      const count = this.productosFiltrados.length;
+      this.mostrarToast(
+        count > 0
+          ? `Stock crítico: ${count} artículo(s) por debajo o igual al mínimo`
+          : 'No hay artículos con stock crítico en esta categoría',
+        count > 0 ? 'warning' : 'success'
+      );
+    } else {
+      this.mostrarToast('Mostrando todos los artículos', 'success');
+    }
   }
 
   async abrirModalMarcas() {
