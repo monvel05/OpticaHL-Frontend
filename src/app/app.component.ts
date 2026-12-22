@@ -20,7 +20,7 @@ import {
   peopleOutline, logOutOutline, cartOutline, eyeOutline, barChartOutline, receiptOutline,
   lockClosedOutline, keyOutline, checkmarkCircleOutline, alertCircleOutline, closeCircleOutline,
   businessOutline, pricetagOutline, helpBuoyOutline, warningOutline, bulbOutline, sendOutline,
-  arrowBack, arrowBackOutline, chevronBack, chevronBackOutline
+  arrowBack, arrowBackOutline, chevronBack, chevronBackOutline, shieldCheckmarkOutline
 } from 'ionicons/icons';
 
 // Interfaz para la configuración de las rutas
@@ -76,7 +76,8 @@ export class AppComponent implements OnInit, OnDestroy {
     { title: 'Sucursales', url: '/sucursales', icon: 'business-outline', roles: ['ADMINISTRADOR', 'MOSTRADOR', 'CAJA', 'CAJER@', 'OPTOMETRISTA', 'INVENTARIO', 'CONTADOR'] },
     { title: 'Optometrista', url: '/optometrista', icon: 'eye-outline', roles: ['OPTOMETRISTA', 'ADMINISTRADOR'] },
     { title: 'Dashboard', url: '/dashboard', icon: 'bar-chart-outline', roles: ['ADMINISTRADOR', 'MOSTRADOR', 'CAJA', 'OPTOMETRISTA'] },
-    { title: 'Proveedores', url: '/proveedores', icon: 'people-outline', roles: ['ADMINISTRADOR', 'INVENTARIO'] }
+    { title: 'Proveedores', url: '/proveedores', icon: 'people-outline', roles: ['ADMINISTRADOR', 'INVENTARIO'] },
+    { title: 'Auditoría', url: '/auditoria', icon: 'shield-checkmark-outline', roles: ['ADMINISTRADOR'] }
 
   ];
 
@@ -111,6 +112,7 @@ export class AppComponent implements OnInit, OnDestroy {
       'arrow-back-outline': arrowBackOutline,
       'chevron-back': chevronBack,
       'chevron-back-outline': chevronBackOutline,
+      'shield-checkmark-outline': shieldCheckmarkOutline,
       lockClosedOutline,
       keyOutline
     });

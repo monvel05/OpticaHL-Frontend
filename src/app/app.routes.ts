@@ -118,6 +118,12 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { expectedRoles: ['ADMINISTRADOR', 'INVENTARIO', 'MOSTRADOR', 'CAJA', 'CAJERO', 'CAJER@'] }
   },
+  {
+    path: 'auditoria',
+    loadComponent: () => import('./features/auditoria/auditoria.page').then(m => m.AuditoriaPage),
+    canActivate: [roleGuard],
+    data: { expectedRoles: ['ADMINISTRADOR'] }
+  },
   // ==========================================
   // RUTAS PRUEBAS O REDIRECCIONES
   // ==========================================

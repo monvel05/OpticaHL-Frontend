@@ -1,0 +1,163 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Auditoría y Bitácora de Cambios</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarAuditoria()" title="Actualizar bitácora">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" style="--background: #f8fafc;">
+  <div style="max-width: 1180px; margin: 0 auto;">
+
+    <!-- KPIs RESUMEN -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px;">
+      <ion-card style="margin: 0; border-radius: 12px;">
+        <ion-card-content>
+          <div style="font-size: 0.78rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Movimientos Listados</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #0f172a;">{{ totalEventos }}</div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card style="margin: 0; border-radius: 12px; border-left: 4px solid #f59e0b;">
+        <ion-card-content>
+          <div style="font-size: 0.78rem; color: #92400e; font-weight: 700; text-transform: uppercase;">Precios / Descuentos</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #b45309;">{{ totalCambiosPrecio }}</div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card style="margin: 0; border-radius: 12px; border-left: 4px solid #2563eb;">
+        <ion-card-content>
+          <div style="font-size: 0.78rem; color: #1e40af; font-weight: 700; text-transform: uppercase;">Artículos e Inventario</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #1d4ed8;">{{ totalArticulos }}</div>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card style="margin: 0; border-radius: 12px; border-left: 4px solid #7c3aed;">
+        <ion-card-content>
+          <div style="font-size: 0.78rem; color: #5b21b6; font-weight: 700; text-transform: uppercase;">Cambios de Usuarios</div>
+          <div style="font-size: 1.6rem; font-weight: 800; color: #6d28d9;">{{ totalUsuarios }}</div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <!-- FILTROS -->
+    <ion-card style="margin: 0 0 14px 0; border-radius: 14px;">
+      <ion-card-content>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end;">
+          <div style="grid-column: span 2; min-width: 240px;">
+            <ion-searchbar
+              [(ngModel)]="busqueda"
+              placeholder="Buscar por producto, usuario, precio, IP..."
+              [debounce]="350"
+              (ionInput)="cargarAuditoria()"
+              style="padding: 0;"
+            ></ion-searchbar>
+          </div>
+
+          <ion-item lines="full">
+            <ion-select label="Módulo / Tipo" labelPlacement="stacked" [(ngModel)]="filtroModulo" (ionChange)="cargarAuditoria()" interface="popover">
+              <ion-select-option value="TODOS">Todos los módulos</ion-select-option>
+              <ion-select-option value="SOLO_PRECIOS">Solo Cambios de Precio / Desc.</ion-select-option>
+              <ion-select-option value="ARTICULOS">Artículos (Altas / Ediciones)</ion-select-option>
+              <ion-select-option value="INVENTARIO">Inventario / Stock / Lotes</ion-select-option>
+              <ion-select-option value="USUARIOS">Usuarios / Operadores</ion-select-option>
+              <ion-select-option value="FACTURACION">Facturación CFDI</ion-select-option>
+              <ion-select-option value="VENTAS">Ventas / Cancelaciones</ion-select-option>
+              <ion-select-option value="DESCUENTOS">Promociones y Descuentos</ion-select-option>
+              <ion-select-option value="GARANTIAS">Garantías y Devoluciones</ion-select-option>
+              <ion-select-option value="MARCAS">Marcas</ion-select-option>
+              <ion-select-option value="PROVEEDORES">Proveedores</ion-select-option>
+              <ion-select-option value="SUCURSALES">Sucursales</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <ion-item lines="full">
+            <ion-select label="Usuario" labelPlacement="stacked" [(ngModel)]="filtroUsuario" (ionChange)="cargarAuditoria()" interface="popover">
+              <ion-select-option value="TODOS">Todos los usuarios</ion-select-option>
+              @for (op of operadores; track op.id_operador) {
+                <ion-select-option [value]="op.id_operador">{{ op.nombre_completo }} ({{ op.usuario_login }})</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+
+          <ion-item lines="full">
+            <ion-input type="date" label="Desde" labelPlacement="stacked" [(ngModel)]="fechaInicio" (ionChange)="cargarAuditoria()"></ion-input>
+          </ion-item>
+
+          <ion-item lines="full">
+            <ion-input type="date" label="Hasta" labelPlacement="stacked" [(ngModel)]="fechaFin" (ionChange)="cargarAuditoria()"></ion-input>
+          </ion-item>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- LISTADO DE AUDITORÍA -->
+    @if (cargando) {
+      <div style="text-align: center; padding: 40px;">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p style="color: #64748b;">Cargando movimientos de auditoría...</p>
+      </div>
+    } @else if (registros.length === 0) {
+      <ion-card style="border-radius: 14px; text-align: center; padding: 30px;">
+        <ion-icon name="shield-checkmark-outline" style="font-size: 42px; color: #94a3b8;"></ion-icon>
+        <p style="color: #64748b; font-weight: 600;">No se encontraron registros con los filtros seleccionados.</p>
+      </ion-card>
+    } @else {
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        @for (r of registros; track r.id_audit) {
+          <ion-card style="margin: 0; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);" [style.borderLeft]="r.es_cambio_precio ? '4px solid #f59e0b' : '4px solid #cbd5e1'">
+            <ion-card-content style="padding: 12px 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+                <div style="flex: 1; min-width: 260px;">
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">
+                    <ion-badge [color]="colorTipo(r.tipo_operacion)">{{ r.tipo_operacion }}</ion-badge>
+                    <ion-chip style="height: 22px; font-size: 11px; margin: 0;" color="primary">{{ r.modulo }}</ion-chip>
+                    @if (r.es_cambio_precio) {
+                      <ion-badge color="warning" style="color: #78350f;">CAMBIO DE PRECIO / IMPORTE</ion-badge>
+                    }
+                    <strong style="font-size: 0.98rem; color: #0f172a;">{{ r.titulo }}</strong>
+                  </div>
+
+                  <div style="font-size: 0.84rem; color: #475569; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px;">
+                    <span><ion-icon name="person-outline" style="vertical-align: middle;"></ion-icon> <b>{{ r.usuario_nombre }}</b> @if (r.usuario_login) { ({{ r.usuario_login }}) }</span>
+                    @if (r.fecha_evento) {
+                      <span><ion-icon name="time-outline" style="vertical-align: middle;"></ion-icon> {{ r.fecha_evento | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                    }
+                    <span style="color: #64748b;">Ruta: <code>{{ r.ruta_afectada }}</code> • IP: {{ r.direccion_ip }}</span>
+                  </div>
+
+                  @if (r.cambios && r.cambios.length > 0) {
+                    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 0.84rem; color: #92400e;">
+                      <b>Cambios detectados:</b>
+                      <ul style="margin: 4px 0 0 18px; padding: 0;">
+                        @for (c of r.cambios; track $index) {
+                          <li>{{ c }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+
+                <ion-button fill="clear" size="small" (click)="toggleDetalle(r.id_audit)">
+                  <ion-icon slot="start" name="code-slash-outline"></ion-icon>
+                  {{ expandidoId === r.id_audit ? 'Ocultar JSON' : 'Ver detalle' }}
+                </ion-button>
+              </div>
+
+              @if (expandidoId === r.id_audit) {
+                <pre style="background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 12px; overflow-x: auto; max-height: 240px;">{{ r.detalles_json ? (r.detalles_json | json) : r.detalles_texto }}</pre>
+              }
+            </ion-card-content>
+          </ion-card>
+        }
+      </div>
+    }
+
+  </div>
+</ion-content>
