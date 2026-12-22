@@ -31,7 +31,7 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
 
 // Iconos
 import {
-  refreshOutline, searchOutline, callOutline, folderOpenOutline,
+  refreshOutline, searchOutline, callOutline, folderOpenOutline, shieldCheckmarkOutline,
   documentTextOutline, personAdd, closeOutline, checkmarkCircleOutline,
   logOutOutline, calculatorOutline, addCircleOutline, trashOutline, cartOutline,
   barcodeOutline, printOutline, removeCircleOutline, pricetagOutline,
@@ -702,6 +702,10 @@ export class MostradorPage implements OnInit, OnDestroy {
 
   irAFacturacion() {
     this.router.navigate(['/facturacion']);
+  }
+
+  irAGarantias() {
+    this.router.navigate(['/garantias']);
   }
 
   facturarCliente(cliente: Cliente) {

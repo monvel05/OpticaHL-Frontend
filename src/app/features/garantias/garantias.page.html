@@ -1,0 +1,170 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/mostrador"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Control de Garantías y Devoluciones</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarGarantias()">
+        <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" style="--background: #f8fafc;">
+  <div style="max-width: 1100px; margin: 0 auto;">
+
+    <!-- NUEVA GARANTÍA / DEVOLUCIÓN -->
+    <ion-card style="border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+      <ion-card-header>
+        <ion-card-title style="font-size: 1.05rem; display: flex; align-items: center; gap: 8px;">
+          <ion-icon name="shield-checkmark-outline" color="primary"></ion-icon>
+          Registrar Garantía o Devolución
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
+          <ion-item fill="outline" style="flex: 1; min-width: 220px;">
+            <ion-label position="stacked">Buscar Folio de Nota / Orden</ion-label>
+            <ion-input [(ngModel)]="folioBusqueda" placeholder="Ej. ORD-HL01-..." (keyup.enter)="buscarOrden()"></ion-input>
+          </ion-item>
+          <ion-button color="primary" (click)="buscarOrden()" [disabled]="buscandoOrden" style="height: 44px;">
+            <ion-icon name="search-outline" slot="start"></ion-icon>
+            {{ buscandoOrden ? 'Buscando...' : 'Buscar Orden' }}
+          </ion-button>
+        </div>
+
+        @if (ordenEncontrada) {
+          <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+            <div style="font-weight: 700; color: #1e3a8a;">
+              Orden: {{ ordenEncontrada.folio_orden }} • Cliente: {{ ordenEncontrada.cliente_nombre || 'Público General' }}
+            </div>
+            @if (itemsOrden.length > 0) {
+              <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
+                @for (it of itemsOrden; track it.id_articulo) {
+                  <ion-chip (click)="seleccionarItemOrden(it)" [color]="nuevaGarantia.id_articulo === it.id_articulo ? 'primary' : 'medium'">
+                    {{ it.nombre_articulo || ('Art #' + it.id_articulo) }} (x{{ it.cantidad }})
+                  </ion-chip>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+          <ion-item fill="outline">
+            <ion-label position="stacked">Folio de Orden *</ion-label>
+            <ion-input [(ngModel)]="nuevaGarantia.folio_orden" placeholder="ORD-..."></ion-input>
+          </ion-item>
+
+          <ion-item fill="outline">
+            <ion-label position="stacked">Tipo de Movimiento</ion-label>
+            <ion-select [(ngModel)]="nuevaGarantia.tipo_garantia" interface="popover">
+              <ion-select-option value="CAMBIO_SIN_COSTO">Cambio sin costo</ion-select-option>
+              <ion-select-option value="GARANTIA_PROVEEDOR">Garantía con proveedor</ion-select-option>
+              <ion-select-option value="DEVOLUCION">Devolución</ion-select-option>
+              <ion-select-option value="AJUSTE">Ajuste / Cortesía</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <ion-item fill="outline">
+            <ion-label position="stacked">Producto / Armazón / Mica</ion-label>
+            <ion-input [(ngModel)]="nuevaGarantia.descripcion_producto" placeholder="Descripción del artículo"></ion-input>
+          </ion-item>
+
+          <ion-item fill="outline">
+            <ion-label position="stacked">Costo al Cliente ($)</ion-label>
+            <ion-input type="number" [(ngModel)]="nuevaGarantia.costo_cliente" min="0"></ion-input>
+          </ion-item>
+        </div>
+
+        <ion-item fill="outline" style="margin-top: 10px;">
+          <ion-label position="stacked">Motivo / Falla reportada *</ion-label>
+          <ion-textarea [(ngModel)]="nuevaGarantia.motivo" rows="2" placeholder="Ej. Defecto de fábrica en bisagra, desprendimiento de antirreflejante..."></ion-textarea>
+        </ion-item>
+
+        <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+          <ion-button color="success" (click)="registrarGarantia()" [disabled]="guardando">
+            <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+            {{ guardando ? 'Guardando...' : 'Registrar Garantía' }}
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- HISTORIAL DE GARANTÍAS -->
+    <ion-card style="border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+      <ion-card-header>
+        <ion-card-title style="font-size: 1.05rem;">Historial de Garantías</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+          <ion-searchbar [(ngModel)]="busqueda" placeholder="Buscar por folio, cliente o producto..." (ionInput)="cargarGarantias()" [debounce]="350" style="flex: 1; min-width: 220px; padding: 0;"></ion-searchbar>
+          <ion-select [(ngModel)]="filtroEstado" (ionChange)="cargarGarantias()" interface="popover" style="min-width: 190px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding-inline: 8px;">
+            <ion-select-option value="TODAS">Todos los estados</ion-select-option>
+            <ion-select-option value="ABIERTA">Abierta</ion-select-option>
+            <ion-select-option value="EN_PROCESO_PROVEEDOR">En proceso proveedor</ion-select-option>
+            <ion-select-option value="RESUELTA">Resuelta</ion-select-option>
+            <ion-select-option value="RECHAZADA">Rechazada</ion-select-option>
+          </ion-select>
+        </div>
+
+        @if (cargando) {
+          <div style="text-align: center; padding: 24px;">
+            <ion-spinner></ion-spinner>
+          </div>
+        } @else if (garantias.length === 0) {
+          <div style="text-align: center; color: #64748b; padding: 20px;">
+            No hay garantías registradas con los filtros actuales.
+          </div>
+        } @else {
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            @for (g of garantias; track g.id_garantia) {
+              <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; background: #fff; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="flex: 1; min-width: 240px;">
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <strong>{{ g.folio_garantia || ('GAR-' + g.id_garantia) }}</strong>
+                    <ion-badge [color]="colorEstado(g.estado)">{{ g.estado }}</ion-badge>
+                    <ion-badge color="medium">{{ g.tipo_garantia }}</ion-badge>
+                  </div>
+                  <div style="font-size: 0.9rem; color: #334155; margin-top: 4px;">
+                    <b>Orden:</b> {{ g.folio_orden }} • <b>Cliente:</b> {{ g.cliente_nombre || 'Público General' }} • <b>Sucursal:</b> {{ g.sucursal_nombre || g.id_sucursal }}
+                  </div>
+                  <div style="font-size: 0.85rem; color: #475569; margin-top: 2px;">
+                    <b>Producto:</b> {{ g.descripcion_producto || 'N/A' }} — <b>Motivo:</b> {{ g.motivo }}
+                  </div>
+                  @if (g.resolucion) {
+                    <div style="font-size: 0.82rem; color: #059669; margin-top: 2px;">
+                      <b>Resolución:</b> {{ g.resolucion }}
+                    </div>
+                  }
+                </div>
+
+                @if (g.estado === 'ABIERTA' || g.estado === 'EN_PROCESO_PROVEEDOR') {
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    @if (g.estado === 'ABIERTA') {
+                      <ion-button size="small" fill="outline" color="warning" (click)="cambiarEstado(g, 'EN_PROCESO_PROVEEDOR')">
+                        <ion-icon name="time-outline" slot="start"></ion-icon>
+                        Con Proveedor
+                      </ion-button>
+                    }
+                    <ion-button size="small" fill="solid" color="success" (click)="cambiarEstado(g, 'RESUELTA')">
+                      <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+                      Resolver
+                    </ion-button>
+                    <ion-button size="small" fill="outline" color="danger" (click)="cambiarEstado(g, 'RECHAZADA')">
+                      <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+                      Rechazar
+                    </ion-button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </ion-card-content>
+    </ion-card>
+
+  </div>
+</ion-content>

@@ -464,6 +464,8 @@ export class FormularioArticuloComponent implements OnInit {
       puente: esServicio ? 0 : (Number(this.articulo.puente) || 0),
       diagonal: esServicio ? 0 : (Number(this.articulo.diagonal) || 0),
       base: esServicio ? 'N/A' : (this.articulo.base || 'N/A'),
+      numero_lote: this.articulo.numeroLote || null,
+      fecha_caducidad: this.articulo.fechaCaducidad || null,
       id_sucursal: 'HL01',
       stock_inicial: esServicio ? 0 : this.stockTotalCalculado(),
       stock_minimo: esServicio ? 0 : ((this.articulo.stockMinimo !== undefined && this.articulo.stockMinimo !== null && this.articulo.stockMinimo !== '') ? Number(this.articulo.stockMinimo) : 1),

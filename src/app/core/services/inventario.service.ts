@@ -177,4 +177,45 @@ export class InventarioService {
       ]))
     );
   }
+
+  importarArticulosMasivo(articulos: any[], idSucursal: string): Observable<any> {
+    return this.http.post<any>(`${this.URL_ARTICULOS}/importar-masivo`, {
+      articulos,
+      id_sucursal: idSucursal
+    });
+  }
+
+  obtenerKardex(idArticulo: number, idSucursal?: string): Observable<any> {
+    const params: any = {};
+    if (idSucursal && idSucursal !== 'TODAS') params.id_sucursal = idSucursal;
+    return this.http.get<any>(`${this.URL_INVENTARIO}/kardex/${idArticulo}`, { params });
+  }
+
+  obtenerAlertasCaducidad(idSucursal?: string, meses: number = 3): Observable<any> {
+    const params: any = { meses: String(meses) };
+    if (idSucursal && idSucursal !== 'TODAS') params.id_sucursal = idSucursal;
+    return this.http.get<any>(`${this.URL_INVENTARIO}/lotes/alertas`, { params });
+  }
+
+  obtenerLotesArticulo(idArticulo: number, idSucursal?: string): Observable<any> {
+    const params: any = {};
+    if (idSucursal && idSucursal !== 'TODAS') params.id_sucursal = idSucursal;
+    return this.http.get<any>(`${this.URL_INVENTARIO}/lotes/${idArticulo}`, { params });
+  }
+
+  registrarLote(payload: { id_articulo: number; id_sucursal: string; numero_lote: string; fecha_caducidad: string; cantidad: number; notas?: string }): Observable<any> {
+    return this.http.post<any>(`${this.URL_INVENTARIO}/lotes`, payload);
+  }
+
+  eliminarLote(idLote: number): Observable<any> {
+    return this.http.delete<any>(`${this.URL_INVENTARIO}/lotes/${idLote}`);
+  }
+
+  obtenerRecordatoriosRecompra(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/reporte/recordatorios-recompra`);
+  }
+
+  enviarRecordatorioRecompra(idRecordatorio: number): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/reporte/recordatorios-recompra/${idRecordatorio}/enviar`, {});
+  }
 }

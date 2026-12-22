@@ -112,6 +112,12 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { expectedRoles: ['ADMINISTRADOR', 'INVENTARIO'] }
   },
+  {
+    path: 'garantias',
+    loadComponent: () => import('./features/garantias/garantias.page').then(m => m.GarantiasPage),
+    canActivate: [roleGuard],
+    data: { expectedRoles: ['ADMINISTRADOR', 'INVENTARIO', 'MOSTRADOR', 'CAJA', 'CAJERO', 'CAJER@'] }
+  },
   // ==========================================
   // RUTAS PRUEBAS O REDIRECCIONES
   // ==========================================

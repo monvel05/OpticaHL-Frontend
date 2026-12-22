@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ModalController, AlertController, ToastController } from '@ionic/angular/standalone';
 import {
   IonHeader,
@@ -32,7 +33,10 @@ import {
   IonRefresherContent,
   IonSelect,
   IonSelectOption,
-  IonToggle
+  IonToggle,
+  IonModal,
+  IonList,
+  IonInput
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
@@ -74,7 +78,14 @@ import {
   barcodeOutline,
   printOutline,
   swapHorizontalOutline,
-  trashOutline
+  trashOutline,
+  timeOutline,
+  cloudUploadOutline,
+  downloadOutline,
+  hourglassOutline,
+  calendarOutline,
+  mailOutline,
+  closeOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -114,7 +125,10 @@ import {
     IonRefresher,
     IonRefresherContent,
     IonSelect,
-    IonSelectOption
+    IonSelectOption,
+    IonModal,
+    IonList,
+    IonInput
   ],
 })
 export class InventarioPage implements OnInit {
@@ -124,6 +138,31 @@ export class InventarioPage implements OnInit {
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
   private provService = inject(ProveedoresService);
+  private router = inject(Router);
+
+  // Modales de Kardex, Lotes/Caducidad, Importación Masiva y Recompra LC
+  modalKardexAbierto = false;
+  productoKardex: any = null;
+  movimientosKardex: any[] = [];
+  cargandoKardex = false;
+
+  modalCaducidadAbierto = false;
+  alertasCaducidad: any[] = [];
+  cargandoCaducidad = false;
+
+  modalLotesAbierto = false;
+  productoLotes: any = null;
+  lotesProducto: any[] = [];
+  nuevoLote = { numero_lote: '', fecha_caducidad: '', cantidad: 1, notas: '' };
+
+  modalImportarAbierto = false;
+  filasImportar: any[] = [];
+  importandoMasivo = false;
+
+  modalRecompraAbierto = false;
+  recordatoriosRecompra: any[] = [];
+  whatsappHabilitado = false;
+  cargandoRecompra = false;
 
   segmentoActual: string = 'ARMAZON';
   searchTerm: string = '';
@@ -175,7 +214,14 @@ export class InventarioPage implements OnInit {
       barcodeOutline,
       printOutline,
       swapHorizontalOutline,
-      trashOutline
+      trashOutline,
+      timeOutline,
+      cloudUploadOutline,
+      downloadOutline,
+      hourglassOutline,
+      calendarOutline,
+      mailOutline,
+      closeOutline
     });
   }
 
@@ -221,6 +267,7 @@ export class InventarioPage implements OnInit {
       });
 
     this.cargarDatos();
+    this.cargarAlertasCaducidad();
   }
 
   /**
@@ -229,6 +276,7 @@ export class InventarioPage implements OnInit {
    */
   ionViewWillEnter() {
     this.cargarDatos();
+    this.cargarAlertasCaducidad();
   }
 
   async cargarDatos() {
@@ -291,6 +339,7 @@ export class InventarioPage implements OnInit {
   onSucursalModoChange(modo: 'TODAS' | 'POR_SUCURSAL') {
     this.sucursalModo = modo;
     this.cargarDatos();
+    this.cargarAlertasCaducidad();
   }
 
   onSucursalSelectChange(event: any) {
@@ -363,6 +412,7 @@ export class InventarioPage implements OnInit {
     await modal.present();
     await modal.onWillDismiss();
     this.cargarDatos();
+    this.cargarAlertasCaducidad();
   }
 
   async abrirModalCorteInventario() {
@@ -422,6 +472,7 @@ export class InventarioPage implements OnInit {
     this.sucursalModo = 'POR_SUCURSAL';
     this.idSucursalActual = sucursal.id;
     this.cargarDatos();
+    this.cargarAlertasCaducidad();
   }
 
   async editarProducto(producto: Articulo) {
@@ -524,5 +575,238 @@ export class InventarioPage implements OnInit {
       position: 'bottom'
     });
     await toast.present();
+  }
+
+  irAGarantias() {
+    this.router.navigate(['/garantias']);
+  }
+
+  // ==========================================
+  // KARDEX POR ARTÍCULO
+  // ==========================================
+  abrirKardex(producto: any) {
+    this.productoKardex = producto;
+    this.movimientosKardex = [];
+    this.cargandoKardex = true;
+    this.modalKardexAbierto = true;
+    const suc = this.sucursalModo === 'POR_SUCURSAL' ? this.idSucursalActual : 'TODAS';
+    this.inventarioService.obtenerKardex(producto.id_articulo, suc).subscribe({
+      next: (res) => {
+        this.movimientosKardex = res?.data || [];
+        this.cargandoKardex = false;
+      },
+      error: () => {
+        this.cargandoKardex = false;
+        this.mostrarToast('Error al cargar historial Kardex', 'danger');
+      }
+    });
+  }
+
+  // ==========================================
+  // ALERTAS DE CADUCIDAD Y LOTES (LENTES DE CONTACTO)
+  // ==========================================
+  cargarAlertasCaducidad() {
+    const suc = this.sucursalModo === 'POR_SUCURSAL' ? this.idSucursalActual : 'TODAS';
+    this.inventarioService.obtenerAlertasCaducidad(suc, 3).subscribe({
+      next: (res) => {
+        this.alertasCaducidad = res?.data || [];
+      },
+      error: () => {}
+    });
+  }
+
+  abrirModalCaducidades() {
+    this.modalCaducidadAbierto = true;
+    this.cargandoCaducidad = true;
+    const suc = this.sucursalModo === 'POR_SUCURSAL' ? this.idSucursalActual : 'TODAS';
+    this.inventarioService.obtenerAlertasCaducidad(suc, 3).subscribe({
+      next: (res) => {
+        this.alertasCaducidad = res?.data || [];
+        this.cargandoCaducidad = false;
+      },
+      error: () => {
+        this.cargandoCaducidad = false;
+      }
+    });
+  }
+
+  abrirLotesProducto(producto: any) {
+    this.productoLotes = producto;
+    this.lotesProducto = [];
+    this.nuevoLote = { numero_lote: '', fecha_caducidad: '', cantidad: 1, notas: '' };
+    this.modalLotesAbierto = true;
+    this.cargarLotesProducto();
+  }
+
+  cargarLotesProducto() {
+    if (!this.productoLotes) return;
+    const suc = this.sucursalModo === 'POR_SUCURSAL' ? this.idSucursalActual : 'TODAS';
+    this.inventarioService.obtenerLotesArticulo(this.productoLotes.id_articulo, suc).subscribe({
+      next: (res) => {
+        this.lotesProducto = res?.data || [];
+      },
+      error: () => this.mostrarToast('Error al cargar lotes', 'danger')
+    });
+  }
+
+  guardarNuevoLote() {
+    if (!this.productoLotes || !this.nuevoLote.numero_lote.trim() || !this.nuevoLote.fecha_caducidad) {
+      this.mostrarToast('Captura el número de lote y la fecha de caducidad', 'warning');
+      return;
+    }
+    this.inventarioService.registrarLote({
+      id_articulo: this.productoLotes.id_articulo,
+      id_sucursal: this.idSucursalActual || 'HL01',
+      numero_lote: this.nuevoLote.numero_lote.trim(),
+      fecha_caducidad: this.nuevoLote.fecha_caducidad,
+      cantidad: Number(this.nuevoLote.cantidad) || 1,
+      notas: this.nuevoLote.notas
+    }).subscribe({
+      next: () => {
+        this.mostrarToast('Lote registrado correctamente', 'success');
+        this.nuevoLote = { numero_lote: '', fecha_caducidad: '', cantidad: 1, notas: '' };
+        this.cargarLotesProducto();
+        this.cargarAlertasCaducidad();
+      },
+      error: (err) => this.mostrarToast(err?.error?.message || 'Error al guardar lote', 'danger')
+    });
+  }
+
+  eliminarLote(idLote: number) {
+    this.inventarioService.eliminarLote(idLote).subscribe({
+      next: () => {
+        this.mostrarToast('Lote eliminado', 'success');
+        this.cargarLotesProducto();
+        this.cargarAlertasCaducidad();
+      },
+      error: () => this.mostrarToast('Error al eliminar lote', 'danger')
+    });
+  }
+
+  // ==========================================
+  // IMPORTACIÓN MASIVA CSV / EXCEL
+  // ==========================================
+  abrirModalImportar() {
+    this.filasImportar = [];
+    this.modalImportarAbierto = true;
+  }
+
+  descargarPlantillaCsv() {
+    const encabezados = 'codigo,nombre,categoria,marca,proveedor,costo,precio_venta,stock,stock_minimo,color,material,estilo,base,clave_prod_serv';
+    const ejemplos = [
+      'AUTO,Ray-Ban Wayfarer Negro,ARMAZON,Ray-Ban,Proveedor General,950,2450,3,1,Negro,Acetato,Cuadrado,,42142901',
+      'AUTO,Mica Monofocal Antirreflejante,MICA,Varias Marcas,Proveedor General,300,890,5,1,Transparente,Policarbonato,,,42142902',
+      'AUTO,Acuvue Oasys Caja x6 -2.50,LENTE_CONTACTO,Varias Marcas,Proveedor General,420,850,4,1,-2.50 D,Blando Quincenal,Caja x6,BC 8.4 / DIA 14.0,42142913',
+      'AUTO,Estuche Rígido Premium,ACCESORIO,Accesorios,Proveedor General,45,150,10,2,Negro,Polipiel,,,42142904'
+    ];
+    const contenido = '\uFEFF' + [encabezados, ...ejemplos].join('\r\n');
+    const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'plantilla_inventario_opticahl.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  onArchivoCsvSeleccionado(event: any) {
+    const file: File = event?.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const texto = String(reader.result || '');
+      const lineas = texto.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lineas.length < 2) {
+        this.mostrarToast('El archivo CSV está vacío o solo contiene encabezados', 'warning');
+        return;
+      }
+      const sep = lineas[0].includes(';') && !lineas[0].includes(',') ? ';' : ',';
+      const parseLinea = (line: string): string[] => {
+        const res: string[] = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === sep && !inQuotes) {
+            res.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      };
+
+      const headers = parseLinea(lineas[0]).map((h) => h.replace(/^\uFEFF/, '').toLowerCase().trim());
+      const rows: any[] = [];
+      for (let i = 1; i < lineas.length; i++) {
+        const vals = parseLinea(lineas[i]);
+        const obj: any = {};
+        headers.forEach((h, idx) => {
+          obj[h] = vals[idx] ?? '';
+        });
+        if (obj.nombre) rows.push(obj);
+      }
+      this.filasImportar = rows;
+    };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  confirmarImportacionMasiva() {
+    if (this.filasImportar.length === 0) return;
+    this.importandoMasivo = true;
+    this.inventarioService.importarArticulosMasivo(this.filasImportar, this.idSucursalActual || 'HL01').subscribe({
+      next: (res) => {
+        this.importandoMasivo = false;
+        const info = res?.data || {};
+        this.mostrarToast(
+          `Importación lista: ${info.insertados || 0} nuevos, ${info.actualizados || 0} actualizados`,
+          'success'
+        );
+        this.modalImportarAbierto = false;
+        this.filasImportar = [];
+        this.cargarDatos();
+      },
+      error: (err) => {
+        this.importandoMasivo = false;
+        this.mostrarToast(err?.error?.message || 'Error en importación masiva', 'danger');
+      }
+    });
+  }
+
+  // ==========================================
+  // RECORDATORIOS DE RECOMPRA DE LENTES DE CONTACTO
+  // ==========================================
+  abrirModalRecompra() {
+    this.modalRecompraAbierto = true;
+    this.cargandoRecompra = true;
+    this.inventarioService.obtenerRecordatoriosRecompra().subscribe({
+      next: (res) => {
+        this.recordatoriosRecompra = res?.data || [];
+        this.whatsappHabilitado = Boolean(res?.whatsapp_habilitado);
+        this.cargandoRecompra = false;
+      },
+      error: () => {
+        this.cargandoRecompra = false;
+        this.mostrarToast('Error al cargar recordatorios de recompra', 'danger');
+      }
+    });
+  }
+
+  enviarRecompraManual(rec: any) {
+    this.inventarioService.enviarRecordatorioRecompra(rec.id_recordatorio).subscribe({
+      next: (res) => {
+        const d = res?.data || {};
+        const msg = d.correoEnviado
+          ? (d.whatsappPendiente ? 'Correo enviado (WhatsApp pendiente de vinculación)' : 'Correo y WhatsApp enviados')
+          : 'Recordatorio procesado';
+        this.mostrarToast(msg, 'success');
+        this.abrirModalRecompra();
+      },
+      error: () => this.mostrarToast('Error al enviar recordatorio', 'danger')
+    });
   }
 }
