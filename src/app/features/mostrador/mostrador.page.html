@@ -475,6 +475,30 @@
       </ion-header>
 
       <ion-content class="ion-padding" color="light">
+        @if (conveniosVigentes.length > 0) {
+          <ion-card style="margin: 0 0 12px 0; border-radius: 10px; border-left: 4px solid #3b82f6;">
+            <ion-card-content style="padding: 8px 12px;">
+              <ion-item lines="none" style="--background: transparent; --padding-start: 0;">
+                <ion-icon name="business-outline" slot="start" color="primary"></ion-icon>
+                <ion-select
+                  [ngModel]="idConvenioCotizador"
+                  (ngModelChange)="seleccionarConvenioCotizador($event)"
+                  label="Cotizar con Convenio (opcional)"
+                  labelPlacement="stacked"
+                  interface="popover"
+                  placeholder="Sin convenio">
+                  <ion-select-option [value]="null">Sin convenio (público general)</ion-select-option>
+                  @for (conv of conveniosVigentes; track conv.id_convenio) {
+                    <ion-select-option [value]="conv.id_convenio">
+                      {{ conv.nombre_empresa }} ({{ conv.tipo_beneficio === 'CORTESIA_100' ? '100% Cubierto' : (conv.tipo_beneficio === 'SUBSIDIO_TOPE' ? 'Tope $' + conv.valor_beneficio : '-' + conv.valor_beneficio + '%') }})
+                    </ion-select-option>
+                  }
+                </ion-select>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+        }
+
         @if (mostrarSugerencias && productosFiltrados.length > 0) {
           <ion-card style="margin-top: 0; margin-bottom: 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);">
             <ion-list lines="full">
@@ -590,8 +614,14 @@
         </ion-list>
 
         <div style="margin-top: 20px; padding: 16px; background: #ecfdf5; border-radius: 12px; text-align: right; border: 1px solid #a7f3d0;">
+          @if (resumenConvenioCotizador && convenioCotizador) {
+            <div style="font-size: 13px; color: #475569; margin-bottom: 4px;">
+              Precio Lista: ${{ resumenConvenioCotizador.subtotal_lista | number:'1.2-2' }} ·
+              Beneficio ({{ convenioCotizador.nombre_empresa }}): <strong style="color: #059669;">-${{ resumenConvenioCotizador.monto_beneficio | number:'1.2-2' }}</strong>
+            </div>
+          }
           <h2 style="margin: 0; color: #047857; font-weight: 800; font-size: 22px;">
-            TOTAL: ${{ calcularTotalCotizacion() | number:'1.2-2' }}
+            {{ convenioCotizador ? 'TOTAL PACIENTE:' : 'TOTAL:' }} ${{ calcularTotalCotizacion() | number:'1.2-2' }}
           </h2>
         </div>
 

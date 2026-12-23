@@ -7,7 +7,7 @@ import {
   IonNote, IonContent, IonItem, IonLabel, IonCard, IonCardHeader, 
   IonCardTitle, IonCardContent, IonSearchbar, IonGrid, IonRow, IonCol, 
   IonBadge, IonList, ModalController, IonInfiniteScroll, IonInfiniteScrollContent,
-  IonInput, IonTextarea
+  IonInput, IonTextarea, IonSelect, IonSelectOption
 } from '@ionic/angular/standalone';
 
 import { addIcons } from 'ionicons';
@@ -21,12 +21,14 @@ import {
   checkmarkCircleOutline,
   eyeOutline,
   searchOutline,
-  pricetagOutline
+  pricetagOutline,
+  businessOutline
 } from 'ionicons/icons';
 
 import { ArticulosService } from '../../core/services/articulos.service';
 import { OrdenService } from '../../core/services/orden.service';
 import { DescuentoService, Promocion } from '../../core/services/descuento.service';
+import { ConvenioService, Convenio, CalculoConvenioResumen } from '../../core/services/convenio.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Cliente } from '../../shared/interfaces/cliente.interface';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
@@ -64,7 +66,9 @@ import { BotonSoporteComponent } from '../../shared/components/boton-soporte/bot
     IonInfiniteScroll,
     IonInfiniteScrollContent,
     IonInput,
-    IonTextarea
+    IonTextarea,
+    IonSelect,
+    IonSelectOption
   ]
 })
 export class CrritoPage implements OnInit {
@@ -77,6 +81,7 @@ export class CrritoPage implements OnInit {
   private articulosService = inject(ArticulosService);
   private ordenService = inject(OrdenService);
   private descuentoService = inject(DescuentoService);
+  private convenioService = inject(ConvenioService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
@@ -87,6 +92,12 @@ export class CrritoPage implements OnInit {
   notasOrden: string = '';
   fechaEntregaEstimada: string = '';
   promocionesVigentes: Promocion[] = [];
+  conveniosVigentes: Convenio[] = [];
+  idConvenioSeleccionado: number | null = null;
+  convenioSeleccionado: Convenio | null = null;
+  numeroEmpleadoConvenio: string = '';
+  errorConvenio: string = '';
+  resumenConvenio: CalculoConvenioResumen | null = null;
   
   // Parámetros para la paginación y búsqueda real en BD
   paginaActual: number = 1;
@@ -105,12 +116,14 @@ export class CrritoPage implements OnInit {
       checkmarkCircleOutline,
       eyeOutline,
       searchOutline,
-      pricetagOutline
+      pricetagOutline,
+      businessOutline
     });
   }
 
   ngOnInit() {
     this.cargarPromocionesVigentes();
+    this.cargarConveniosVigentes();
 
     // Escuchamos el stream reactivo del servicio de artículos
     this.articulosService.getArticulosStream()
@@ -290,8 +303,57 @@ export class CrritoPage implements OnInit {
     this.calcularTotal();
   }
 
+  cargarConveniosVigentes() {
+    this.convenioService.obtenerConveniosVigentes().subscribe({
+      next: (res: any) => {
+        this.conveniosVigentes = res?.datos || res || [];
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => console.warn('Aviso: no se pudieron cargar convenios en carrito:', err)
+    });
+  }
+
+  seleccionarConvenio(idConv: number | null) {
+    this.idConvenioSeleccionado = idConv;
+    this.errorConvenio = '';
+    this.convenioSeleccionado = idConv
+      ? this.conveniosVigentes.find((c) => Number(c.id_convenio) === Number(idConv)) || null
+      : null;
+
+    if (this.convenioSeleccionado && this.cliente?.id_cliente) {
+      this.convenioService.validarUsoCliente(Number(idConv), this.cliente.id_cliente).subscribe({
+        next: () => {
+          this.errorConvenio = '';
+          this.calcularTotal();
+          this.cdr.detectChanges();
+        },
+        error: (err: any) => {
+          this.errorConvenio = err?.error?.mensaje || 'El paciente no es elegible para este convenio.';
+          this.cdr.detectChanges();
+        }
+      });
+    } else {
+      this.calcularTotal();
+    }
+  }
+
   calcularTotal() {
-    this.total = this.carrito.reduce((sum, i) => sum + (i.precio_venta * i.cantidad), 0);
+    if (this.convenioSeleccionado && this.carrito.length > 0) {
+      const usarPrecioPromo = Boolean(Number(this.convenioSeleccionado.acumulable_promociones || 0));
+      const itemsBase = this.carrito.map((i) => ({
+        id_articulo: i.id_articulo,
+        categoria: i.categoria,
+        cantidad: i.cantidad,
+        precio_base: usarPrecioPromo
+          ? Number(i.precio_venta || 0)
+          : Number(i.precio_original ?? i.precio_venta ?? 0)
+      }));
+      this.resumenConvenio = this.convenioService.calcularAplicacionLocal(this.convenioSeleccionado, itemsBase);
+      this.total = this.resumenConvenio.monto_copago_paciente;
+    } else {
+      this.resumenConvenio = null;
+      this.total = this.carrito.reduce((sum, i) => sum + (i.precio_venta * i.cantidad), 0);
+    }
   }
 
   validarStock(): boolean {
@@ -319,12 +381,25 @@ export class CrritoPage implements OnInit {
     
     if (!this.validarStock()) return;
 
+    if (this.convenioSeleccionado) {
+      if (this.errorConvenio) {
+        alert(this.errorConvenio);
+        return;
+      }
+      if (Number(this.convenioSeleccionado.requiere_num_empleado) === 1 && !this.numeroEmpleadoConvenio.trim()) {
+        alert(`El convenio "${this.convenioSeleccionado.nombre_empresa}" requiere número de empleado o folio de vale.`);
+        return;
+      }
+    }
+
     // Obtener los datos del operador y sucursal logueados
     const usuarioLogueado = JSON.parse(localStorage.getItem('usuario') || '{}');
     const idOperador = usuarioLogueado.id_operador || usuarioLogueado.id || usuarioLogueado.id_usuario || 1;
     const idSucursal = this.authService.obtenerSucursalActual() || usuarioLogueado.id_sucursal || 'HL01';
 
-    const orden = {
+    const usarPrecioPromo = Boolean(Number(this.convenioSeleccionado?.acumulable_promociones || 0));
+
+    const orden: any = {
       id_sucursal: idSucursal,
       id_cliente: this.cliente?.id_cliente || 1,
       id_operador: idOperador,
@@ -332,9 +407,17 @@ export class CrritoPage implements OnInit {
       notas: this.notasOrden?.trim() || null,
       fecha_entrega_estimada: this.fechaEntregaEstimada?.trim() || null,
       total: this.total,
+      convenio: this.convenioSeleccionado
+        ? {
+            id_convenio: this.convenioSeleccionado.id_convenio,
+            numero_empleado: this.numeroEmpleadoConvenio.trim() || null
+          }
+        : null,
       detalle: this.carrito.map(i => ({
         id_articulo: i.id_articulo,
+        categoria: i.categoria,
         cantidad: i.cantidad,
+        precio_original: usarPrecioPromo ? i.precio_venta : (i.precio_original ?? i.precio_venta),
         precio_unitario: i.precio_venta
       }))
     };
@@ -355,7 +438,7 @@ export class CrritoPage implements OnInit {
           ...res,
           folio: folioGenerado,
           carrito: this.carrito,
-          total: this.total
+          total: res?.total ?? this.total
         };
 
         this.carrito = [];
@@ -364,7 +447,7 @@ export class CrritoPage implements OnInit {
       },
       error: (err: any) => {
         console.error('Error al guardar la orden desde el mostrador:', err);
-        alert('Ocurrió un error al registrar la orden de trabajo en el servidor.');
+        alert(err?.error?.mensaje || 'Ocurrió un error al registrar la orden de trabajo en el servidor.');
       }
     });
   }

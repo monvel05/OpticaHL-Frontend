@@ -9,7 +9,7 @@ import {
   IonButtons, IonSearchbar, IonButton, IonGrid, IonRow, IonCol,
   IonCard, IonItem, IonAvatar, IonLabel, IonFabButton, IonMenuButton,
   IonModal, IonList, IonCardContent, IonInput, IonBadge, IonSpinner,
-  IonSegment, IonSegmentButton
+  IonSegment, IonSegmentButton, IonSelect, IonSelectOption
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import jsPDF from 'jspdf';
@@ -19,6 +19,7 @@ import { AuthService } from 'src/app/core/services/auth.service';
 import { ClienteService } from 'src/app/core/services/cliente.service';
 import { ArticulosService } from '../../core/services/articulos.service';
 import { DescuentoService, Promocion } from '../../core/services/descuento.service';
+import { ConvenioService, Convenio, CalculoConvenioResumen } from '../../core/services/convenio.service';
 import { TrasladoService, ArticuloUniversal, SolicitudTraslado, FichaSalidaData } from '../../core/services/traslado.service';
 import { ImpresionService } from '../../core/services/impresion.service';
 import { Cliente } from '../../shared/interfaces/cliente.interface';
@@ -42,6 +43,7 @@ import {
 
 interface ItemCotizacion {
   id_articulo?: number;
+  categoria?: string;
   descripcion: string;
   precioOriginal: number;
   precio: number;
@@ -63,13 +65,14 @@ interface ItemCotizacion {
     IonRow, IonGrid, IonButton, IonSearchbar, IonButtons, IonIcon,
     IonFab, IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton,
     IonModal, IonList, IonCardContent, IonInput, IonBadge, IonSpinner,
-    IonSegment, IonSegmentButton
+    IonSegment, IonSegmentButton, IonSelect, IonSelectOption
   ]
 })
 export class MostradorPage implements OnInit, OnDestroy {
   private clienteService = inject(ClienteService);
   private articulosService = inject(ArticulosService);
   private descuentoService = inject(DescuentoService);
+  private convenioService = inject(ConvenioService);
   private trasladoService = inject(TrasladoService);
   private authService = inject(AuthService);
   private impresionService = inject(ImpresionService);
@@ -88,12 +91,17 @@ export class MostradorPage implements OnInit, OnDestroy {
   busquedaProductoTexto: string = '';
   mostrarSugerencias: boolean = false;
   promocionesVigentes: Promocion[] = [];
+  conveniosVigentes: Convenio[] = [];
+  idConvenioCotizador: number | null = null;
+  convenioCotizador: Convenio | null = null;
+  resumenConvenioCotizador: CalculoConvenioResumen | null = null;
   
   todosLosProductos: any[] = [];
   productosFiltrados: any[] = [];
   productoSeleccionado: { 
     id_articulo?: number; 
-    codigo?: string; 
+    codigo?: string;
+    categoria?: string;
     nombre: string; 
     precio_original: number;
     precio_venta: number; 
@@ -746,7 +754,41 @@ export class MostradorPage implements OnInit, OnDestroy {
     this.mostrarSugerencias = false;
     this.productosFiltrados = [];
     this.cargarPromocionesVigentes();
+    this.cargarConveniosVigentes();
     this.articulosService.cargarArticulos(1, 50, '');
+  }
+
+  cargarConveniosVigentes() {
+    this.convenioService.obtenerConveniosVigentes().subscribe({
+      next: (res: any) => {
+        this.conveniosVigentes = res?.datos || res || [];
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => console.warn('Aviso: no se pudieron cargar convenios en mostrador:', err)
+    });
+  }
+
+  seleccionarConvenioCotizador(idConv: number | null) {
+    this.idConvenioCotizador = idConv;
+    this.convenioCotizador = idConv
+      ? this.conveniosVigentes.find((c) => Number(c.id_convenio) === Number(idConv)) || null
+      : null;
+    this.recalcularResumenConvenioCotizador();
+  }
+
+  recalcularResumenConvenioCotizador() {
+    if (this.convenioCotizador && this.itemsCotizacion.length > 0) {
+      const usarPromo = Boolean(Number(this.convenioCotizador.acumulable_promociones || 0));
+      const itemsBase = this.itemsCotizacion.map((i) => ({
+        id_articulo: i.id_articulo,
+        categoria: i.categoria,
+        cantidad: i.cantidad,
+        precio_base: usarPromo ? Number(i.precio || 0) : Number(i.precioOriginal || i.precio || 0)
+      }));
+      this.resumenConvenioCotizador = this.convenioService.calcularAplicacionLocal(this.convenioCotizador, itemsBase);
+    } else {
+      this.resumenConvenioCotizador = null;
+    }
   }
 
   cerrarCotizador() {
@@ -790,6 +832,7 @@ export class MostradorPage implements OnInit, OnDestroy {
     this.productoSeleccionado = {
       id_articulo: producto.id_articulo,
       codigo: producto.codigo,
+      categoria: producto.categoria,
       nombre: producto.nombre,
       precio_original: producto.precio_original || producto.precio_venta,
       precio_venta: calculo.precioFinal,
@@ -816,6 +859,7 @@ export class MostradorPage implements OnInit, OnDestroy {
       } else {
         this.itemsCotizacion.push({
           id_articulo: this.productoSeleccionado.id_articulo,
+          categoria: this.productoSeleccionado.categoria,
           descripcion: etiquetaProd,
           precioOriginal: this.productoSeleccionado.precio_original,
           precio: Number(this.productoSeleccionado.precio_venta),
@@ -824,17 +868,20 @@ export class MostradorPage implements OnInit, OnDestroy {
         });
       }
 
+      this.recalcularResumenConvenioCotizador();
       this.productoSeleccionado = null;
     }
   }
 
   incrementarCantidad(item: ItemCotizacion) {
     item.cantidad = (item.cantidad || 0) + 1;
+    this.recalcularResumenConvenioCotizador();
   }
 
   decrementarCantidad(item: ItemCotizacion) {
     if (item.cantidad > 1) {
       item.cantidad -= 1;
+      this.recalcularResumenConvenioCotizador();
     }
   }
 
@@ -842,13 +889,18 @@ export class MostradorPage implements OnInit, OnDestroy {
     const valorRaw = event?.detail?.value || event?.target?.value;
     const num = parseInt(valorRaw, 10);
     item.cantidad = isNaN(num) || num < 1 ? 1 : num;
+    this.recalcularResumenConvenioCotizador();
   }
 
   eliminarItemCotizacion(index: number) {
     this.itemsCotizacion.splice(index, 1);
+    this.recalcularResumenConvenioCotizador();
   }
 
   calcularTotalCotizacion(): number {
+    if (this.resumenConvenioCotizador) {
+      return this.resumenConvenioCotizador.monto_copago_paciente;
+    }
     return this.itemsCotizacion.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
   }
 
@@ -858,6 +910,9 @@ export class MostradorPage implements OnInit, OnDestroy {
     this.productosFiltrados = [];
     this.mostrarSugerencias = false;
     this.busquedaProductoTexto = '';
+    this.idConvenioCotizador = null;
+    this.convenioCotizador = null;
+    this.resumenConvenioCotizador = null;
   }
 
   async confirmarEImprimirCotizacion() {

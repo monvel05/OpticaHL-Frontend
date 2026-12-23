@@ -72,6 +72,7 @@ export class AppComponent implements OnInit, OnDestroy {
     { title: 'Corte de Caja', url: '/cortecaja', icon: 'document-text-outline', roles: ['CAJA', 'CAJER@', 'ADMINISTRADOR'] },
     { title: 'Inventario', url: '/inventario', icon: 'cube-outline', roles: ['ADMINISTRADOR', 'INVENTARIO'] },
     { title: 'Descuentos', url: '/descuento', icon: 'pricetag-outline', roles: ['ADMINISTRADOR'] },
+    { title: 'Convenios', url: '/convenios', icon: 'business-outline', roles: ['ADMINISTRADOR', 'CONTADOR'] },
     { title: 'Operadores', url: '/operadores', icon: 'people-outline', roles: ['ADMINISTRADOR'] },
     { title: 'Sucursales', url: '/sucursales', icon: 'business-outline', roles: ['ADMINISTRADOR', 'MOSTRADOR', 'CAJA', 'CAJER@', 'OPTOMETRISTA', 'INVENTARIO', 'CONTADOR'] },
     { title: 'Optometrista', url: '/optometrista', icon: 'eye-outline', roles: ['OPTOMETRISTA', 'ADMINISTRADOR'] },

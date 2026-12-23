@@ -116,6 +116,22 @@
 
       <ion-card-content style="padding: 16px;">
         
+        <!-- Banner de aviso si pertenece a un convenio -->
+        @if (ordenSeleccionada.convenio) {
+          <div style="background-color: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;">
+            <strong>Convenio: {{ ordenSeleccionada.convenio.nombre_empresa }}</strong>
+            @if (ordenSeleccionada.convenio.numero_empleado) {
+              <span> · Emp/Vale: <b>{{ ordenSeleccionada.convenio.numero_empleado }}</b></span>
+            }
+            <div style="font-size: 12px; margin-top: 2px;">
+              Beneficio aplicado: <b>{{ ordenSeleccionada.convenio.monto_beneficio | currency }}</b>
+              @if (ordenSeleccionada.convenio.modalidad_financiera === 'CREDITO_EMPRESA') {
+                <span> · Cargo a empresa: <b>{{ ordenSeleccionada.convenio.monto_credito_empresa | currency }}</b> ({{ ordenSeleccionada.convenio.estatus_cobro_empresa }})</span>
+              }
+            </div>
+          </div>
+        }
+
         <!-- Banner de aviso si ya fue pagada -->
         @if (esLiquidada) {
           <div style="background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; padding: 12px; border-radius: 8px; text-align: center; margin-bottom: 16px; font-weight: bold;">

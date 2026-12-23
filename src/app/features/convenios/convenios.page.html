@@ -1,0 +1,629 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Convenios Empresariales</ion-title>
+    <ion-buttons slot="end">
+      <app-boton-soporte></app-boton-soporte>
+      @if (esAdmin) {
+        <ion-button (click)="abrirModalCrear()" fill="solid" color="light" style="font-weight: bold;">
+          <ion-icon name="add-circle-outline" slot="start"></ion-icon>
+          Nuevo Convenio
+        </ion-button>
+      }
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" style="--background: #f8fafc;">
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="border-left-color: #10b981;">
+      <span class="kpi-label">Convenios Vigentes</span>
+      <h2 class="kpi-value" style="color: #10b981;">{{ kpiVigentes }}</h2>
+    </div>
+
+    <div class="kpi-card" style="border-left-color: #f59e0b;">
+      <span class="kpi-label">Por Cobrar a Empresas</span>
+      <h2 class="kpi-value" style="color: #d97706;">{{ kpiSaldoPorCobrar | currency }}</h2>
+    </div>
+
+    <div class="kpi-card" style="border-left-color: #3b82f6;">
+      <span class="kpi-label">Órdenes en Convenio</span>
+      <h2 class="kpi-value" style="color: #2563eb;">{{ kpiOrdenesTotales }}</h2>
+    </div>
+
+    <div class="kpi-card" style="border-left-color: #64748b;">
+      <span class="kpi-label">Terminados / Cerrados</span>
+      <h2 class="kpi-value" style="color: #475569;">{{ kpiTerminados }}</h2>
+    </div>
+  </div>
+
+  <!-- FILTROS -->
+  <div class="filtros-bar">
+    <ion-searchbar
+      [(ngModel)]="filtroTexto"
+      placeholder="Buscar por empresa, RFC o contacto..."
+      style="flex: 1; min-width: 240px; padding: 0;">
+    </ion-searchbar>
+
+    <ion-select
+      [(ngModel)]="filtroEstado"
+      interface="popover"
+      label="Estado"
+      labelPlacement="stacked"
+      style="min-width: 170px; background: #fff; border-radius: 8px; padding: 0 10px; border: 1px solid #e2e8f0;">
+      <ion-select-option value="TODOS">Todos</ion-select-option>
+      <ion-select-option value="VIGENTE">Vigentes</ion-select-option>
+      <ion-select-option value="PAUSADO">Pausados</ion-select-option>
+      <ion-select-option value="PROGRAMADO">Programados</ion-select-option>
+      <ion-select-option value="VENCIDO">Vencidos</ion-select-option>
+      <ion-select-option value="TERMINADO">Terminados</ion-select-option>
+    </ion-select>
+  </div>
+
+  <!-- LISTADO -->
+  @if (cargando) {
+    <div style="text-align: center; padding: 48px;">
+      <ion-spinner name="crescent" color="primary"></ion-spinner>
+      <p style="color: #64748b;">Cargando convenios empresariales...</p>
+    </div>
+  } @else {
+    @for (conv of conveniosFiltrados; track conv.id_convenio) {
+      <ion-card class="convenio-card">
+        <ion-card-content style="padding: 16px;">
+          <div class="card-top">
+            <div style="flex: 1; min-width: 220px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #0f172a;">
+                  {{ conv.nombre_empresa }}
+                </h3>
+                <span
+                  [style.background]="getColorBadge(conv.estado_actual)"
+                  style="color: #fff; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;">
+                  {{ conv.estado_actual }}
+                </span>
+                <ion-badge [color]="conv.modalidad_financiera === 'CREDITO_EMPRESA' ? 'tertiary' : 'secondary'">
+                  {{ formatearModalidad(conv) }}
+                </ion-badge>
+              </div>
+
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px; display: flex; gap: 14px; flex-wrap: wrap;">
+                @if (conv.rfc) {
+                  <span><b>RFC:</b> {{ conv.rfc }}</span>
+                }
+                @if (conv.contacto_nombre) {
+                  <span><b>Contacto:</b> {{ conv.contacto_nombre }} {{ conv.contacto_telefono ? '(' + conv.contacto_telefono + ')' : '' }}</span>
+                }
+                <span><b>Vigencia:</b> {{ conv.fecha_inicio | date:'dd/MM/yyyy' }} al {{ conv.fecha_fin | date:'dd/MM/yyyy' }}</span>
+              </div>
+            </div>
+
+            <div class="beneficio-pill">
+              <span class="beneficio-titulo">{{ formatearBeneficio(conv) }}</span>
+              <span class="beneficio-sub">
+                {{ (+(conv.limite_usos_cliente || 0)) > 0 ? 'Máx. ' + conv.limite_usos_cliente + ' uso(s)/paciente' : 'Usos ilimitados' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- MÉTRICAS DE USO Y SALDOS -->
+          <div class="metricas-row">
+            <div>
+              <span class="metric-label">Órdenes entregadas</span>
+              <strong class="metric-val">{{ conv.total_ordenes || 0 }}</strong>
+            </div>
+            <div>
+              <span class="metric-label">Beneficio otorgado</span>
+              <strong class="metric-val" style="color: #059669;">{{ (conv.total_beneficio_otorgado || 0) | currency }}</strong>
+            </div>
+            <div>
+              <span class="metric-label">Copago pacientes</span>
+              <strong class="metric-val">{{ (conv.total_copago_pacientes || 0) | currency }}</strong>
+            </div>
+            @if (conv.modalidad_financiera === 'CREDITO_EMPRESA') {
+              <div>
+                <span class="metric-label">Saldo por cobrar empresa</span>
+                <strong class="metric-val" style="color: #d97706;">{{ (conv.saldo_pendiente_empresa || 0) | currency }}</strong>
+              </div>
+              <div>
+                <span class="metric-label">Pagado por empresa</span>
+                <strong class="metric-val" style="color: #2563eb;">{{ (conv.total_pagado_empresa || 0) | currency }}</strong>
+              </div>
+            }
+          </div>
+
+          @if (conv.reglas && conv.reglas.length > 0) {
+            <div style="margin-top: 8px; font-size: 12px; color: #475569;">
+              <b>Reglas específicas ({{ conv.reglas.length }}):</b>
+              @for (r of conv.reglas; track $index) {
+                <ion-badge color="light" style="margin-left: 6px; color: #1e293b; border: 1px solid #cbd5e1;">
+                  {{ r.tipo_aplicacion === 'CATEGORIA' ? r.categoria : (r.articulo_nombre || 'Art #' + r.id_articulo) }}:
+                  {{ r.tipo_beneficio === 'CORTESIA_100' ? '100% Gratis' : (r.tipo_beneficio === 'SUBSIDIO_TOPE' ? '$' + r.valor_beneficio : '-' + r.valor_beneficio + '%') }}
+                </ion-badge>
+              }
+            </div>
+          }
+
+          @if (conv.estado_actual === 'TERMINADO' && conv.motivo_terminacion) {
+            <div style="margin-top: 8px; padding: 6px 10px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; color: #991b1b;">
+              <b>Terminado:</b> {{ conv.motivo_terminacion }}
+              @if (conv.fecha_terminacion) {
+                <span>({{ conv.fecha_terminacion | date:'dd/MM/yyyy' }})</span>
+              }
+            </div>
+          }
+
+          <!-- ACCIONES -->
+          <div class="acciones-row">
+            <ion-button size="small" fill="outline" color="primary" (click)="verDetalle(conv)">
+              <ion-icon name="document-text-outline" slot="start"></ion-icon>
+              Historial y Estado de Cuenta
+            </ion-button>
+
+            @if (esAdmin && conv.estado_actual !== 'TERMINADO') {
+              <ion-button size="small" fill="outline" color="dark" (click)="abrirModalEditar(conv)">
+                <ion-icon name="create-outline" slot="start"></ion-icon>
+                Editar
+              </ion-button>
+
+              <ion-button
+                size="small"
+                fill="outline"
+                [color]="conv.estatus === 'ACTIVO' ? 'warning' : 'success'"
+                (click)="toggleEstado(conv)">
+                <ion-icon [name]="conv.estatus === 'ACTIVO' ? 'pause-outline' : 'play-outline'" slot="start"></ion-icon>
+                {{ conv.estatus === 'ACTIVO' ? 'Pausar' : 'Reactivar' }}
+              </ion-button>
+
+              <ion-button size="small" fill="outline" color="danger" (click)="confirmarTerminarConvenio(conv)">
+                <ion-icon name="close-circle-outline" slot="start"></ion-icon>
+                Terminar Convenio
+              </ion-button>
+            }
+          </div>
+        </ion-card-content>
+      </ion-card>
+    } @empty {
+      <div style="text-align: center; padding: 48px; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <ion-icon name="business-outline" style="font-size: 52px; color: #94a3b8;"></ion-icon>
+        <h4 style="color: #475569; margin: 10px 0 4px 0;">No hay convenios registrados</h4>
+        <p style="color: #94a3b8; font-size: 13px;">Crea un convenio para manejar cortesías, descuentos corporativos o crédito a empresas.</p>
+      </div>
+    }
+  }
+
+  <!-- MODAL CREAR / EDITAR CONVENIO -->
+  <ion-modal [isOpen]="mostrarModalForm" (didDismiss)="mostrarModalForm = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>{{ editandoId ? 'Editar Convenio' : 'Nuevo Convenio Empresarial' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="mostrarModalForm = false">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+        <form (ngSubmit)="guardarConvenio()">
+          <h5 class="sec-titulo">1. Datos de la Empresa / Institución</h5>
+          <ion-item lines="full">
+            <ion-label position="stacked"><b>Nombre de la Empresa *</b></ion-label>
+            <ion-input [(ngModel)]="formConvenio.nombre_empresa" name="nombre_empresa" placeholder="Ej. Maquiladora del Norte S.A." required></ion-input>
+          </ion-item>
+
+          <div class="grid-2">
+            <ion-item lines="full">
+              <ion-label position="stacked">RFC (opcional)</ion-label>
+              <ion-input [(ngModel)]="formConvenio.rfc" name="rfc" placeholder="ABC900101XYZ"></ion-input>
+            </ion-item>
+            <ion-item lines="full">
+              <ion-label position="stacked">Contacto RH / Enlace</ion-label>
+              <ion-input [(ngModel)]="formConvenio.contacto_nombre" name="contacto_nombre" placeholder="Nombre del contacto"></ion-input>
+            </ion-item>
+          </div>
+
+          <div class="grid-2">
+            <ion-item lines="full">
+              <ion-label position="stacked">Teléfono contacto</ion-label>
+              <ion-input [(ngModel)]="formConvenio.contacto_telefono" name="contacto_telefono" placeholder="449..."></ion-input>
+            </ion-item>
+            <ion-item lines="full">
+              <ion-label position="stacked">Correo contacto</ion-label>
+              <ion-input type="email" [(ngModel)]="formConvenio.contacto_email" name="contacto_email" placeholder="rh@empresa.com"></ion-input>
+            </ion-item>
+          </div>
+
+          <h5 class="sec-titulo" style="margin-top: 18px;">2. Modalidad Financiera y Pago</h5>
+          <ion-item lines="full">
+            <ion-label position="stacked"><b>¿Quién absorbe o paga el beneficio? *</b></ion-label>
+            <ion-select
+              [ngModel]="formConvenio.modalidad_financiera"
+              (ngModelChange)="onModalidadChange($event)"
+              name="modalidad_financiera"
+              interface="popover">
+              <ion-select-option value="ABSORBIDO_OPTICA">Absorbido por la Óptica (Regalo / Descuento directo)</ion-select-option>
+              <ion-select-option value="CREDITO_EMPRESA">Crédito a Empresa (La empresa paga después por periodo)</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          @if (formConvenio.modalidad_financiera === 'CREDITO_EMPRESA') {
+            <div class="credito-box">
+              <ion-item lines="full" style="--background: transparent;">
+                <ion-label position="stacked"><b>Frecuencia / Tiempo de Pago de la Empresa *</b></ion-label>
+                <ion-select
+                  [ngModel]="formConvenio.frecuencia_pago"
+                  (ngModelChange)="onFrecuenciaChange($event)"
+                  name="frecuencia_pago"
+                  interface="popover">
+                  @for (f of frecuenciasDisponibles; track f.value) {
+                    <ion-select-option [value]="f.value">{{ f.label }}</ion-select-option>
+                  }
+                </ion-select>
+              </ion-item>
+
+              @if (formConvenio.frecuencia_pago === 'PERSONALIZADO') {
+                <ion-item lines="full" style="--background: transparent;">
+                  <ion-label position="stacked"><b>Días de Crédito Personalizados *</b></ion-label>
+                  <ion-input type="number" min="1" max="1825" [(ngModel)]="formConvenio.dias_credito" name="dias_credito"></ion-input>
+                </ion-item>
+              }
+            </div>
+          }
+
+          <h5 class="sec-titulo" style="margin-top: 18px;">3. Tipo de Beneficio al Empleado</h5>
+          <ion-item lines="full">
+            <ion-label position="stacked"><b>Esquema de Beneficio *</b></ion-label>
+            <ion-select
+              [ngModel]="formConvenio.tipo_beneficio"
+              (ngModelChange)="onTipoBeneficioChange($event)"
+              name="tipo_beneficio"
+              interface="popover">
+              <ion-select-option value="DESCUENTO_PORCENTAJE">Descuento por Porcentaje (%)</ion-select-option>
+              <ion-select-option value="SUBSIDIO_TOPE">Tope en Pesos ($) — Paciente paga excedente</ion-select-option>
+              <ion-select-option value="CORTESIA_100">100% Cubierto / Regalo ($0 paciente)</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          @if (formConvenio.tipo_beneficio !== 'CORTESIA_100') {
+            <ion-item lines="full">
+              <ion-label position="stacked">
+                <b>{{ formConvenio.tipo_beneficio === 'DESCUENTO_PORCENTAJE' ? 'Porcentaje de Descuento (%) *' : 'Monto Tope Cubierto ($) *' }}</b>
+              </ion-label>
+              <ion-input
+                type="number"
+                min="1"
+                [max]="formConvenio.tipo_beneficio === 'DESCUENTO_PORCENTAJE' ? 100 : 999999"
+                [(ngModel)]="formConvenio.valor_beneficio"
+                name="valor_beneficio"
+                required>
+              </ion-input>
+            </ion-item>
+          }
+
+          <div class="helper-box">
+            @if (formConvenio.modalidad_financiera === 'ABSORBIDO_OPTICA') {
+              @if (formConvenio.tipo_beneficio === 'CORTESIA_100') {
+                <span>El paciente se lleva el lente en <b>$0.00</b> (la óptica lo regala y descuenta inventario como cortesía de convenio).</span>
+              } @else if (formConvenio.tipo_beneficio === 'SUBSIDIO_TOPE') {
+                <span>La óptica absorbe hasta <b>${{ formConvenio.valor_beneficio || 0 }}</b>; si la compra cuesta más, el paciente paga la diferencia en caja.</span>
+              } @else {
+                <span>Se aplica <b>{{ formConvenio.valor_beneficio || 0 }}%</b> de descuento y el paciente paga el resto en caja.</span>
+              }
+            } @else {
+              @if (formConvenio.tipo_beneficio === 'CORTESIA_100') {
+                <span>El paciente paga <b>$0.00</b> en mostrador y el <b>100%</b> queda como saldo por cobrar a la empresa ({{ formConvenio.frecuencia_pago }}).</span>
+              } @else if (formConvenio.tipo_beneficio === 'SUBSIDIO_TOPE') {
+                <span>La empresa paga hasta <b>${{ formConvenio.valor_beneficio || 0 }}</b> (a crédito {{ formConvenio.frecuencia_pago }}); si el lente cuesta más, el paciente paga el excedente en caja.</span>
+              } @else {
+                <span>Se otorga <b>{{ formConvenio.valor_beneficio || 0 }}%</b> de descuento corporativo y el saldo neto queda a crédito de la empresa ({{ formConvenio.frecuencia_pago }}); paciente paga $0.00.</span>
+              }
+            }
+          </div>
+
+          <h5 class="sec-titulo" style="margin-top: 18px;">4. Reglas por Categoría o Producto (Opcional)</h5>
+          <div style="background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+            <div class="grid-2">
+              <ion-item lines="full" style="--background: transparent;">
+                <ion-label position="stacked">Aplicar a</ion-label>
+                <ion-select [(ngModel)]="reglaNueva.tipo_aplicacion" name="reglaTipoAp" interface="popover">
+                  <ion-select-option value="CATEGORIA">Categoría</ion-select-option>
+                  <ion-select-option value="PRODUCTO">Producto específico</ion-select-option>
+                </ion-select>
+              </ion-item>
+
+              @if (reglaNueva.tipo_aplicacion === 'CATEGORIA') {
+                <ion-item lines="full" style="--background: transparent;">
+                  <ion-label position="stacked">Categoría</ion-label>
+                  <ion-select [(ngModel)]="reglaNueva.categoria" name="reglaCat" interface="popover">
+                    <ion-select-option value="ARMAZON">Armazones</ion-select-option>
+                    <ion-select-option value="MICA">Micas / Lentes</ion-select-option>
+                    <ion-select-option value="ACCESORIO">Accesorios</ion-select-option>
+                    <ion-select-option value="SOLAR">Lentes de Sol</ion-select-option>
+                  </ion-select>
+                </ion-item>
+              } @else {
+                <ion-item lines="full" style="--background: transparent;">
+                  <ion-label position="stacked">Buscar producto</ion-label>
+                  <ion-input
+                    [(ngModel)]="busquedaProductoRegla"
+                    name="busqProdRegla"
+                    placeholder="Nombre o código..."
+                    (ionInput)="buscarProductoParaRegla($event)">
+                  </ion-input>
+                </ion-item>
+              }
+            </div>
+
+            @if (reglaNueva.tipo_aplicacion === 'PRODUCTO' && productosSugeridosRegla.length > 0) {
+              <ion-list style="max-height: 130px; overflow-y: auto; border-radius: 6px; margin: 6px 0;">
+                @for (p of productosSugeridosRegla; track p.id_articulo) {
+                  <ion-item button (click)="seleccionarProductoRegla(p)">
+                    <ion-label>{{ p.nombre }} (${{ p.precio }})</ion-label>
+                  </ion-item>
+                }
+              </ion-list>
+            }
+
+            <div class="grid-2">
+              <ion-item lines="full" style="--background: transparent;">
+                <ion-label position="stacked">Beneficio regla</ion-label>
+                <ion-select [(ngModel)]="reglaNueva.tipo_beneficio" name="reglaTipoBen" interface="popover">
+                  <ion-select-option value="CORTESIA_100">100% Gratis</ion-select-option>
+                  <ion-select-option value="DESCUENTO_PORCENTAJE">Descuento (%)</ion-select-option>
+                  <ion-select-option value="SUBSIDIO_TOPE">Tope ($)</ion-select-option>
+                </ion-select>
+              </ion-item>
+
+              @if (reglaNueva.tipo_beneficio !== 'CORTESIA_100') {
+                <ion-item lines="full" style="--background: transparent;">
+                  <ion-label position="stacked">Valor (% o $)</ion-label>
+                  <ion-input type="number" [(ngModel)]="reglaNueva.valor_beneficio" name="reglaVal"></ion-input>
+                </ion-item>
+              }
+            </div>
+
+            <ion-button size="small" fill="outline" color="primary" type="button" (click)="agregarRegla()" style="margin-top: 8px;">
+              + Agregar Regla Específica
+            </ion-button>
+
+            @if (formConvenio.reglas && formConvenio.reglas.length > 0) {
+              <ion-list style="margin-top: 8px; border-radius: 6px;">
+                @for (r of formConvenio.reglas; track $index) {
+                  <ion-item>
+                    <ion-label>
+                      <strong>{{ r.tipo_aplicacion === 'CATEGORIA' ? 'Cat: ' + r.categoria : (r.articulo_nombre || 'Art #' + r.id_articulo) }}</strong>
+                      <p style="font-size: 12px; color: #64748b;">
+                        {{ r.tipo_beneficio === 'CORTESIA_100' ? '100% Cubierto' : (r.tipo_beneficio === 'SUBSIDIO_TOPE' ? 'Tope $' + r.valor_beneficio : '-' + r.valor_beneficio + '%') }}
+                      </p>
+                    </ion-label>
+                    <ion-button slot="end" fill="clear" color="danger" type="button" (click)="eliminarRegla($index)">
+                      <ion-icon name="trash-outline"></ion-icon>
+                    </ion-button>
+                  </ion-item>
+                }
+              </ion-list>
+            }
+          </div>
+
+          <h5 class="sec-titulo" style="margin-top: 18px;">5. Vigencia y Límites de Control</h5>
+          <div class="grid-2">
+            <ion-item lines="full">
+              <ion-label position="stacked"><b>Fecha Inicio *</b></ion-label>
+              <ion-input type="date" [(ngModel)]="formConvenio.fecha_inicio" name="fecha_inicio" required></ion-input>
+            </ion-item>
+            <ion-item lines="full">
+              <ion-label position="stacked"><b>Fecha Fin *</b></ion-label>
+              <ion-input type="date" [(ngModel)]="formConvenio.fecha_fin" name="fecha_fin" required></ion-input>
+            </ion-item>
+          </div>
+
+          <ion-item lines="full">
+            <ion-label position="stacked">Límite de usos por paciente (0 = ilimitado)</ion-label>
+            <ion-input type="number" min="0" [(ngModel)]="formConvenio.limite_usos_cliente" name="limite_usos_cliente"></ion-input>
+          </ion-item>
+
+          <ion-item lines="none">
+            <ion-checkbox [(ngModel)]="formConvenio.requiere_num_empleado" name="requiere_num_empleado" labelPlacement="end">
+              Exigir número de empleado / folio de vale en Mostrador
+            </ion-checkbox>
+          </ion-item>
+
+          <ion-item lines="full">
+            <ion-label position="stacked">Observaciones / Acuerdos</ion-label>
+            <ion-textarea [(ngModel)]="formConvenio.observaciones" name="observaciones" rows="2"></ion-textarea>
+          </ion-item>
+
+          <ion-button expand="block" type="submit" color="success" [disabled]="guardando" style="margin-top: 20px; font-weight: bold;">
+            <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+            {{ guardando ? 'Guardando...' : (editandoId ? 'Guardar Cambios' : 'Crear Convenio') }}
+          </ion-button>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- MODAL HISTORIAL Y ESTADO DE CUENTA -->
+  <ion-modal [isOpen]="mostrarModalDetalle" (didDismiss)="mostrarModalDetalle = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>{{ detalleConvenio?.nombre_empresa || 'Detalle de Convenio' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="mostrarModalDetalle = false">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding" style="--background: #f8fafc;">
+        @if (cargandoDetalle) {
+          <div style="text-align: center; padding: 40px;">
+            <ion-spinner name="crescent" color="primary"></ion-spinner>
+            <p>Cargando estado de cuenta...</p>
+          </div>
+        } @else if (detalleResumen) {
+          <div class="kpi-grid" style="margin-bottom: 16px;">
+            <div class="kpi-card" style="border-left-color: #3b82f6;">
+              <span class="kpi-label">Órdenes Entregadas</span>
+              <h2 class="kpi-value">{{ detalleResumen.total_ordenes }}</h2>
+            </div>
+            <div class="kpi-card" style="border-left-color: #10b981;">
+              <span class="kpi-label">Beneficio / Subsidio</span>
+              <h2 class="kpi-value" style="color: #059669;">{{ detalleResumen.monto_beneficio | currency }}</h2>
+            </div>
+            <div class="kpi-card" style="border-left-color: #64748b;">
+              <span class="kpi-label">Copago Pacientes</span>
+              <h2 class="kpi-value">{{ detalleResumen.monto_copago_paciente | currency }}</h2>
+            </div>
+            @if (detalleConvenio?.modalidad_financiera === 'CREDITO_EMPRESA') {
+              <div class="kpi-card" style="border-left-color: #f59e0b;">
+                <span class="kpi-label">Saldo Pendiente Empresa</span>
+                <h2 class="kpi-value" style="color: #d97706;">{{ detalleResumen.saldo_pendiente_empresa | currency }}</h2>
+              </div>
+            }
+          </div>
+
+          @if (detalleConvenio?.modalidad_financiera === 'CREDITO_EMPRESA' && ordenesPendientesEmpresa.length > 0) {
+            <div style="display: flex; justify-content: space-between; align-items: center; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <strong style="color: #92400e;">
+                  {{ foliosSeleccionados.size > 0 ? (foliosSeleccionados.size + ' orden(es) seleccionada(s)') : 'Liquidar todas las pendientes (' + ordenesPendientesEmpresa.length + ')' }}
+                </strong>
+                <div style="font-size: 13px; color: #b45309;">
+                  Total a liquidar: <b>{{ montoALiquidarSeleccionado | currency }}</b>
+                </div>
+              </div>
+              <ion-button color="success" (click)="abrirModalPagoEmpresa()" style="font-weight: bold;">
+                <ion-icon name="cash-outline" slot="start"></ion-icon>
+                Registrar Pago de Empresa
+              </ion-button>
+            </div>
+          }
+
+          <h5 style="font-weight: 700; color: #1e293b; margin: 12px 0 8px 0;">Órdenes Generadas</h5>
+          @for (o of detalleOrdenes; track o.folio_orden) {
+            <ion-card style="margin: 0 0 10px 0; border-radius: 10px; box-shadow: none; border: 1px solid #e2e8f0;">
+              <ion-card-content style="padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    @if (o.modalidad_financiera === 'CREDITO_EMPRESA' && (o.estatus_cobro_empresa === 'PENDIENTE' || o.estatus_cobro_empresa === 'FACTURADO')) {
+                      <ion-checkbox
+                        [checked]="foliosSeleccionados.has(o.folio_orden)"
+                        (ionChange)="toggleFolioSeleccion(o.folio_orden, $event.detail.checked)">
+                      </ion-checkbox>
+                    }
+                    <div>
+                      <strong style="color: #0f172a;">{{ o.folio_orden }}</strong>
+                      <div style="font-size: 12px; color: #475569;">
+                        {{ o.cliente_nombre }} · {{ o.fecha_emision | date:'dd/MM/yyyy HH:mm' }}
+                        @if (o.numero_empleado) {
+                          <span>· Emp/Vale: <b>{{ o.numero_empleado }}</b></span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="text-align: right; font-size: 12px;">
+                    <div>Lista: {{ o.subtotal_lista | currency }} | Copago: <b>{{ o.monto_copago_paciente | currency }}</b></div>
+                    @if (o.modalidad_financiera === 'CREDITO_EMPRESA') {
+                      <div>
+                        Cargo empresa: <b>{{ o.monto_credito_empresa | currency }}</b>
+                        <ion-badge [color]="o.estatus_cobro_empresa === 'PAGADO' ? 'success' : (o.estatus_cobro_empresa === 'CANCELADO' ? 'danger' : 'warning')" style="margin-left: 4px;">
+                          {{ o.estatus_cobro_empresa }}
+                        </ion-badge>
+                      </div>
+                      @if (o.fecha_vencimiento_empresa && o.estatus_cobro_empresa === 'PENDIENTE') {
+                        <span style="color: #b45309;">Vence: {{ o.fecha_vencimiento_empresa | date:'dd/MM/yyyy' }}</span>
+                      }
+                    } @else {
+                      <div style="color: #059669;">Beneficio óptica: {{ o.monto_beneficio | currency }}</div>
+                    }
+                  </div>
+                </div>
+              </ion-card-content>
+            </ion-card>
+          } @empty {
+            <p style="color: #64748b; text-align: center; padding: 20px; background: #fff; border-radius: 10px;">
+              Aún no hay órdenes registradas bajo este convenio.
+            </p>
+          }
+
+          @if (detallePagosEmpresa.length > 0) {
+            <h5 style="font-weight: 700; color: #1e293b; margin: 18px 0 8px 0;">Pagos Recibidos de la Empresa</h5>
+            @for (p of detallePagosEmpresa; track p.id_pago_empresa) {
+              <ion-card style="margin: 0 0 8px 0; border-radius: 10px; box-shadow: none; border: 1px solid #bbf7d0; background: #f0fdf4;">
+                <ion-card-content style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <strong style="color: #166534;">{{ p.monto | currency }} ({{ p.metodo_pago }})</strong>
+                    <div style="font-size: 12px; color: #15803d;">
+                      {{ p.fecha_pago | date:'dd/MM/yyyy HH:mm' }}
+                      @if (p.referencia) { <span>· Ref: {{ p.referencia }}</span> }
+                      @if (p.operador_nombre) { <span>· Registró: {{ p.operador_nombre }}</span> }
+                    </div>
+                  </div>
+                </ion-card-content>
+              </ion-card>
+            }
+          }
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- MODAL REGISTRAR PAGO DE EMPRESA -->
+  <ion-modal [isOpen]="mostrarModalPagoEmpresa" (didDismiss)="mostrarModalPagoEmpresa = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="success">
+          <ion-title>Liquidar Saldo de Empresa</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="mostrarModalPagoEmpresa = false">
+              <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+        <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 16px;">
+          <span style="font-size: 12px; color: #166534; font-weight: 700;">MONTO A LIQUIDAR</span>
+          <h2 style="margin: 4px 0 0 0; color: #15803d; font-weight: 900;">{{ montoALiquidarSeleccionado | currency }}</h2>
+        </div>
+
+        <ion-item lines="full">
+          <ion-label position="stacked"><b>Método de Pago *</b></ion-label>
+          <ion-select [(ngModel)]="pagoEmpresaForm.metodo_pago" interface="popover">
+            <ion-select-option value="TRANSFERENCIA">Transferencia SPEI</ion-select-option>
+            <ion-select-option value="CHEQUE">Cheque</ion-select-option>
+            <ion-select-option value="DEPOSITO">Depósito Bancario</ion-select-option>
+            <ion-select-option value="EFECTIVO">Efectivo</ion-select-option>
+            <ion-select-option value="TARJETA">Tarjeta</ion-select-option>
+          </ion-select>
+        </ion-item>
+
+        <ion-item lines="full" style="margin-top: 8px;">
+          <ion-label position="stacked">Referencia / Folio de Transferencia o Factura</ion-label>
+          <ion-input [(ngModel)]="pagoEmpresaForm.referencia" placeholder="Ej. SPEI-99812 / FAC-450"></ion-input>
+        </ion-item>
+
+        <ion-item lines="full" style="margin-top: 8px;">
+          <ion-label position="stacked">Observaciones (opcional)</ion-label>
+          <ion-textarea [(ngModel)]="pagoEmpresaForm.observaciones" rows="2"></ion-textarea>
+        </ion-item>
+
+        <ion-button expand="block" color="success" [disabled]="procesandoPagoEmpresa" (click)="confirmarPagoEmpresa()" style="margin-top: 20px; font-weight: bold;">
+          <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+          {{ procesandoPagoEmpresa ? 'Procesando...' : 'Confirmar Liquidación' }}
+        </ion-button>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+</ion-content>

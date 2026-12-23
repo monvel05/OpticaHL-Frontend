@@ -1,17 +1,69 @@
-<ion-item lines="inset" style="--padding-start: 0; --background: transparent;">
-  <ion-icon [name]="icon" slot="start" color="primary" style="margin-right: 10px; font-size: 20px;"></ion-icon>
-  <ion-select 
-    [label]="label" 
-    label-placement="floating" 
-    placeholder="Seleccione una opción"
-    [value]="valorSeleccionado"
-    (ionChange)="onValueChange($event)"
-    style="width: 100%;">
-    
-    @for (opcion of opciones; track opcion.id) {
-      <ion-select-option [value]="opcion.id">
-        {{ opcion.nombre }}
-      </ion-select-option>
-    }
-  </ion-select>
-</ion-item>
+<div class="selector-entidad-wrapper">
+  <ion-item
+    button
+    detail="false"
+    lines="inset"
+    class="selector-trigger"
+    (click)="toggleDropdown($event)">
+    <ion-icon [name]="icon" slot="start" color="primary" class="selector-icon"></ion-icon>
+    <ion-label>
+      <span class="selector-label">{{ label }}</span>
+      <div class="selector-value" [class.is-placeholder]="!textoMostrar">
+        {{ textoMostrar || placeholder }}
+      </div>
+    </ion-label>
+    <ion-icon
+      slot="end"
+      [name]="abierto ? 'chevron-up-outline' : 'chevron-down-outline'"
+      color="medium"
+      class="chevron-icon">
+    </ion-icon>
+  </ion-item>
+
+  @if (abierto) {
+    <div class="autocomplete-panel" (click)="$event.stopPropagation()">
+      <div class="search-box">
+        <ion-icon name="search-outline" color="medium" class="search-icon"></ion-icon>
+        <input
+          #buscadorInput
+          type="text"
+          [(ngModel)]="terminoBusqueda"
+          (keydown)="onKeydownBusqueda($event)"
+          [placeholder]="'Filtrar (' + opciones.length + ' disponibles)...'"
+          class="search-input"
+          autocomplete="off" />
+        @if (terminoBusqueda) {
+          <ion-button fill="clear" size="small" color="medium" class="clear-btn" (click)="limpiarBusqueda($event)">
+            <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+          </ion-button>
+        }
+      </div>
+
+      <div class="results-meta">
+        <span>
+          {{ terminoBusqueda ? (opcionesFiltradas.length + ' de ' + opciones.length + ' coincidencias') : (opciones.length + ' opciones') }}
+        </span>
+      </div>
+
+      <ion-list class="results-list" lines="full">
+        @for (opcion of opcionesFiltradas; track opcion.id) {
+          <ion-item
+            button
+            detail="false"
+            class="result-item"
+            [class.selected]="esSeleccionada(opcion)"
+            (click)="seleccionarOpcion(opcion, $event)">
+            <ion-label>{{ opcion.nombre }}</ion-label>
+            @if (esSeleccionada(opcion)) {
+              <ion-icon name="checkmark-outline" slot="end" color="primary"></ion-icon>
+            }
+          </ion-item>
+        } @empty {
+          <div class="empty-results">
+            Sin coincidencias para "{{ terminoBusqueda }}"
+          </div>
+        }
+      </ion-list>
+    </div>
+  }
+</div>

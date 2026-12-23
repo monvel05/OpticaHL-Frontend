@@ -1,0 +1,135 @@
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi-card {
+  background: #ffffff;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  border-left: 5px solid #3b82f6;
+}
+
+.kpi-label {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  margin: 6px 0 0 0;
+  font-weight: 800;
+  font-size: 22px;
+  color: #1e293b;
+}
+
+.filtros-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.convenio-card {
+  border-radius: 12px;
+  margin: 0 0 14px 0;
+  border: 1px solid #e2e8f0;
+  box-shadow: none;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.beneficio-pill {
+  background: #eff6ff;
+  border: 1px dashed #3b82f6;
+  padding: 8px 14px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.beneficio-titulo {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.beneficio-sub {
+  display: block;
+  font-size: 11px;
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.metricas-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.metric-label {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.metric-val {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.acciones-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.sec-titulo {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+  margin: 4px 0 8px 0;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 4px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.credito-box {
+  margin-top: 8px;
+  padding: 10px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 8px;
+}
+
+.helper-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #065f46;
+}

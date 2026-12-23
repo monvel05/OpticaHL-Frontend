@@ -36,6 +36,12 @@ export const routes: Routes = [
     data: { expectedRoles: ['ADMINISTRADOR'] }
   },
   {
+    path: 'convenios',
+    loadComponent: () => import('./features/convenios/convenios.page').then(m => m.ConveniosPage),
+    canActivate: [roleGuard],
+    data: { expectedRoles: ['ADMINISTRADOR', 'CONTADOR'] }
+  },
+  {
     path: 'caja',
     loadComponent: () => import('./features/caja/caja.page').then(m => m.CajaPage),
     canActivate: [roleGuard],

@@ -204,6 +204,51 @@
     </ion-card-content>
   </ion-card>
 
+  <!-- CONVENIO EMPRESARIAL (OPCIONAL) -->
+  @if (conveniosVigentes.length > 0) {
+    <ion-card style="border-radius: 12px; margin: 0 0 16px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #3b82f6;">
+      <ion-card-content style="padding: 10px 14px;">
+        <ion-item lines="none" style="--background: transparent; --padding-start: 0;">
+          <ion-icon name="business-outline" slot="start" color="primary"></ion-icon>
+          <ion-select
+            [ngModel]="idConvenioSeleccionado"
+            (ngModelChange)="seleccionarConvenio($event)"
+            label="Aplicar Convenio Empresarial (opcional)"
+            labelPlacement="stacked"
+            interface="popover"
+            placeholder="Sin convenio (venta normal)">
+            <ion-select-option [value]="null">Sin convenio (venta normal)</ion-select-option>
+            @for (conv of conveniosVigentes; track conv.id_convenio) {
+              <ion-select-option [value]="conv.id_convenio">
+                {{ conv.nombre_empresa }} —
+                {{ conv.tipo_beneficio === 'CORTESIA_100' ? '100% Cubierto' : (conv.tipo_beneficio === 'SUBSIDIO_TOPE' ? 'Tope $' + conv.valor_beneficio : '-' + conv.valor_beneficio + '%') }}
+                ({{ conv.modalidad_financiera === 'CREDITO_EMPRESA' ? 'Crédito Empresa' : 'Óptica' }})
+              </ion-select-option>
+            }
+          </ion-select>
+        </ion-item>
+
+        @if (convenioSeleccionado) {
+          <div style="margin-top: 8px;">
+            <ion-input
+              [(ngModel)]="numeroEmpleadoConvenio"
+              [label]="convenioSeleccionado.requiere_num_empleado ? 'Núm. de Empleado / Folio de Vale *' : 'Núm. de Empleado / Vale (opcional)'"
+              labelPlacement="floating"
+              fill="outline"
+              placeholder="Ej. EMP-4021">
+            </ion-input>
+
+            @if (errorConvenio) {
+              <p style="color: #dc2626; font-size: 12px; font-weight: 700; margin: 6px 0 0 0;">
+                {{ errorConvenio }}
+              </p>
+            }
+          </div>
+        }
+      </ion-card-content>
+    </ion-card>
+  }
+
   <!-- TOTAL Y ACCIÓN -->
   @if (carrito.length > 0) {
     <ion-card style="border-radius: 12px; margin: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.06); background: #fff;">
@@ -228,15 +273,36 @@
             placeholder="Instrucciones para taller / mostrador...">
           </ion-textarea>
         </div>
+
+        @if (resumenConvenio && convenioSeleccionado) {
+          <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; color: #475569;">
+              <span>Precio Lista:</span>
+              <span>{{ resumenConvenio.subtotal_lista | currency }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; color: #059669; font-weight: 700;">
+              <span>Beneficio ({{ convenioSeleccionado.nombre_empresa }}):</span>
+              <span>-{{ resumenConvenio.monto_beneficio | currency }}</span>
+            </div>
+            @if (convenioSeleccionado.modalidad_financiera === 'CREDITO_EMPRESA' && resumenConvenio.monto_credito_empresa > 0) {
+              <div style="display: flex; justify-content: space-between; color: #4338ca; font-weight: 700; margin-top: 2px;">
+                <span>Cargo a Crédito Empresa ({{ convenioSeleccionado.frecuencia_pago }}):</span>
+                <span>{{ resumenConvenio.monto_credito_empresa | currency }}</span>
+              </div>
+            }
+          </div>
+        }
         
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h2 style="margin: 0; font-weight: bold; color: #2c3e50; font-size: 16px;">Total de la Orden:</h2>
+          <h2 style="margin: 0; font-weight: bold; color: #2c3e50; font-size: 16px;">
+            {{ convenioSeleccionado ? 'Total a Pagar Paciente:' : 'Total de la Orden:' }}
+          </h2>
           <h1 style="margin: 0; font-weight: 800; color: var(--ion-color-success); font-size: 24px;">{{ total | currency }}</h1>
         </div>
 
         <ion-button expand="block" color="success" shape="round" style="font-weight: bold; height: 48px;" (click)="guardarOrden()">
           <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
-          Generar Orden de Trabajo
+          {{ total === 0 && convenioSeleccionado ? 'Generar Orden de Convenio ($0.00)' : 'Generar Orden de Trabajo' }}
         </ion-button>
 
       </ion-card-content>

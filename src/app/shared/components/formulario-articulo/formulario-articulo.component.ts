@@ -326,7 +326,9 @@ export class FormularioArticuloComponent implements OnInit {
           if (marcas && marcas.length > 0) {
             this.marcasDisponibles = marcas.map(m => ({
               id: m.id_marca,
-              nombre: m.nombre
+              nombre: m.nombre,
+              prefijo_codigo: m.prefijo_codigo,
+              id_proveedor: m.id_proveedor
             }));
           }
           this.articulo.marcaId = nueva.id_marca;
