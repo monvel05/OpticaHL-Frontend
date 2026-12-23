@@ -196,16 +196,25 @@
   @if (segmentoActual !== 'sucursales') {
     <ion-grid class="kpi-grid">
       <ion-row>
-        <ion-col size="6" size-md="4">
+        <ion-col size="6" size-md="3">
           <div class="stat-card card-total">
             <div class="stat-icon"><ion-icon name="cube-outline"></ion-icon></div>
             <div class="stat-data">
               <span class="stat-value">{{ kpiTotalArticulos }}</span>
-              <span class="stat-title">Artículos Registrados</span>
+              <span class="stat-title">Modelos Registrados</span>
             </div>
           </div>
         </ion-col>
-        <ion-col size="6" size-md="4">
+        <ion-col size="6" size-md="3">
+          <div class="stat-card card-total" style="border-left: 3px solid #2563eb;">
+            <div class="stat-icon" style="color: #2563eb;"><ion-icon name="pricetag-outline"></ion-icon></div>
+            <div class="stat-data">
+              <span class="stat-value">{{ kpiTotalPiezas }}</span>
+              <span class="stat-title">Piezas en Stock Actual</span>
+            </div>
+          </div>
+        </ion-col>
+        <ion-col size="6" size-md="3">
           <div class="stat-card card-value">
             <div class="stat-icon"><ion-icon name="cash-outline"></ion-icon></div>
             <div class="stat-data">
@@ -214,12 +223,12 @@
             </div>
           </div>
         </ion-col>
-        <ion-col size="12" size-md="4">
-          <div class="stat-card card-alert" [class.active-alert]="kpiStockCritico > 0">
+        <ion-col size="6" size-md="3">
+          <div class="stat-card card-alert" [class.active-alert]="kpiStockCritico > 0" (click)="toggleFiltroAlertas()" style="cursor: pointer;">
             <div class="stat-icon"><ion-icon name="alert-circle-outline"></ion-icon></div>
             <div class="stat-data">
               <span class="stat-value">{{ kpiStockCritico }}</span>
-              <span class="stat-title">Stock Crítico / Alerta</span>
+              <span class="stat-title">Agotados / Bajo Mín.</span>
             </div>
           </div>
         </ion-col>
@@ -257,7 +266,7 @@
           <ion-row>
             @for (producto of productosFiltrados; track producto.id_articulo || producto.codigo) {
               <ion-col size="12" size-md="6" size-lg="4" style="padding: 6px">
-                <ion-card class="product-item-card" [class.critical-stock]="producto.categoria !== 'SERVICIO' && producto.stock_actual <= producto.stock_minimo">
+                <ion-card class="product-item-card" [class.critical-stock]="esStockCritico(producto)">
                   <div class="card-left">
                     <div class="category-icon-box">
                       <ion-icon [name]="$any(producto).categoria === 'Z' || $any(producto).categoria === 'ARMAZON' ? 'glasses-outline' : ($any(producto).categoria === 'S' || $any(producto).categoria === 'MICA' ? 'eye-outline' : ($any(producto).categoria === 'SERVICIO' ? 'build-outline' : 'pricetag-outline'))">
@@ -278,6 +287,14 @@
                       <code>{{ producto.codigo }}</code>
                       <span class="prod-price">${{ producto.precio_venta | number:'1.2-2' }}</span>
                     </div>
+                    @if ($any(producto).categoria !== 'SERVICIO') {
+                      <div style="font-size: 11px; color: #475569; margin-top: 4px;">
+                        <span>Stock actual: <b>{{ producto.stock_actual }} pzs</b> (Mín: {{ producto.stock_minimo }})</span>
+                        @if (sucursalModo === 'TODAS' && getDesgloseSucursales(producto)) {
+                          <div style="color: #0369a1; font-weight: 600;">{{ getDesgloseSucursales(producto) }}</div>
+                        }
+                      </div>
+                    }
                   </div>
 
                   <div class="card-right">
@@ -306,7 +323,7 @@
                           <ion-icon name="remove-outline"></ion-icon>
                         </ion-button>
 
-                        <span class="stock-num" [class.low-stock-num]="producto.stock_actual <= producto.stock_minimo">
+                        <span class="stock-num" [class.low-stock-num]="esStockCritico(producto)">
                           {{ producto.stock_actual }}
                         </span>
 

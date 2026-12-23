@@ -12,9 +12,9 @@
           <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
         </ion-button>
       }
-      <ion-button (click)="guardar()" [disabled]="!articulo.nombre || !articulo.precio || articulo.precio <= 0"
+      <ion-button (click)="guardar()" [disabled]="guardando || !articulo.nombre || !articulo.precio || articulo.precio <= 0"
         class="btn-guardar" style="font-weight: bold;">
-        GUARDAR
+        {{ guardando ? 'GUARDANDO...' : 'GUARDAR' }}
       </ion-button>
     </ion-buttons>
   </ion-toolbar>

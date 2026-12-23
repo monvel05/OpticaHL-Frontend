@@ -31,6 +31,7 @@ export interface Articulo {
 
 export interface InventarioResumen {
   total_articulos: number;
+  total_piezas?: number;
   valor_total: number;
   stock_critico_total: number;
 }

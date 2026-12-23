@@ -91,6 +91,7 @@ export class FormularioArticuloComponent implements OnInit {
 
   tituloVista: string = '';
   puedeEditarClaveSat: boolean = false;
+  guardando: boolean = false;
 
   clavesSatOpciones = [
     { codigo: '42142901', descripcion: '42142901 - Anteojos / Armazón' },
@@ -445,11 +446,18 @@ export class FormularioArticuloComponent implements OnInit {
   }
 
   guardar() {
+    if (this.guardando) return;
+    if (!this.articulo.nombre || !String(this.articulo.nombre).trim()) {
+      this.mostrarAlertaError('El nombre del artículo es obligatorio.');
+      return;
+    }
+
+    this.guardando = true;
     const esServicio = this.tipoArticulo === 'SERVICIO';
 
     const articuloParaEnviar = {
       codigo: this.articulo.codigo || 'AUTO',
-      nombre: this.articulo.nombre,
+      nombre: String(this.articulo.nombre).trim(),
       categoria: this.tipoArticulo,
       clave_prod_serv: this.articulo.claveProdServ || this.obtenerClaveSatDefault(this.tipoArticulo),
       id_proveedor: this.articulo.proveedorId || 1,
@@ -479,19 +487,40 @@ export class FormularioArticuloComponent implements OnInit {
           articuloParaEnviar,
         )
         .subscribe({
-          next: (response: any) => {
-            this.modalCtrl.dismiss(articuloParaEnviar, 'confirm');
+          next: () => {
+            this.guardando = false;
+            this.modalCtrl.dismiss({ ...articuloParaEnviar, id_articulo: this.articuloExistente.id_articulo }, 'confirm');
           },
-          error: (err: any) => console.error('Error al actualizar artículo:', err),
+          error: (err: any) => {
+            this.guardando = false;
+            console.error('Error al actualizar artículo:', err);
+            this.mostrarAlertaError(err?.error?.message || err?.error?.mensaje || 'No se pudo actualizar el artículo.');
+            this.cdr.markForCheck();
+          },
         });
     } else {
       this.inventarioService.crearArticulo(articuloParaEnviar).subscribe({
         next: (response: any) => {
-          this.modalCtrl.dismiss(articuloParaEnviar, 'confirm');
+          this.guardando = false;
+          this.modalCtrl.dismiss({ ...articuloParaEnviar, id_articulo: response?.id_articulo }, 'confirm');
         },
-        error: (err: any) => console.error('Error al registrar artículo:', err),
+        error: (err: any) => {
+          this.guardando = false;
+          console.error('Error al registrar artículo:', err);
+          this.mostrarAlertaError(err?.error?.message || err?.error?.mensaje || 'No se pudo registrar el artículo.');
+          this.cdr.markForCheck();
+        },
       });
     }
+  }
+
+  private async mostrarAlertaError(mensaje: string) {
+    const alert = await this.alertController.create({
+      header: 'No se pudo guardar',
+      message: mensaje,
+      buttons: ['Entendido']
+    });
+    await alert.present();
   }
 
   async confirmarEliminacion() {

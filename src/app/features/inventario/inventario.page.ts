@@ -189,6 +189,7 @@ export class InventarioPage implements OnInit {
 
   // KPIs Calculados (globales desde backend cuando están disponibles)
   kpiTotalArticulos: number = 0;
+  kpiTotalPiezas: number = 0;
   kpiValorTotal: number = 0;
   kpiStockCritico: number = 0;
   private resumenGlobal: InventarioResumen | null = null;
@@ -389,16 +390,37 @@ export class InventarioPage implements OnInit {
     }
   }
 
+  esStockCritico(p: any): boolean {
+    const catSafe = String(p?.categoria || '').toUpperCase();
+    if (catSafe.includes('SERVICIO')) return false;
+    const actual = Number(p?.stock_actual || 0);
+    const minimo = Number(p?.stock_minimo ?? 1);
+    return actual === 0 || actual < minimo;
+  }
+
+  getDesgloseSucursales(producto: any): string {
+    const map = producto?.stocks_sucursales;
+    if (!map || typeof map !== 'object') return '';
+    const entries = Object.entries(map)
+      .filter(([, cant]) => Number(cant) > 0)
+      .map(([suc, cant]) => `${suc}: ${cant}`);
+    return entries.join(' · ');
+  }
+
   recalcularKPIs() {
     if (this.resumenGlobal && !this.searchTerm) {
       this.kpiTotalArticulos = this.resumenGlobal.total_articulos;
+      this.kpiTotalPiezas = this.resumenGlobal.total_piezas !== undefined
+        ? this.resumenGlobal.total_piezas
+        : this.productos.filter(p => (p as any).categoria !== 'SERVICIO').reduce((sum, p) => sum + Number(p.stock_actual || 0), 0);
       this.kpiValorTotal = this.resumenGlobal.valor_total;
       this.kpiStockCritico = this.resumenGlobal.stock_critico_total;
       return;
     }
     this.kpiTotalArticulos = this.productos.length;
+    this.kpiTotalPiezas = this.productos.filter(p => (p as any).categoria !== 'SERVICIO').reduce((sum, p) => sum + Number(p.stock_actual || 0), 0);
     this.kpiValorTotal = this.productos.reduce((sum, p) => sum + (Number(p.precio_venta || 0) * Number(p.stock_actual || 0)), 0);
-    this.kpiStockCritico = this.productos.filter(p => p.categoria !== 'SERVICIO' && Number(p.stock_actual) <= Number(p.stock_minimo)).length;
+    this.kpiStockCritico = this.productos.filter(p => this.esStockCritico(p)).length;
   }
 
   filtrar() {
@@ -416,9 +438,7 @@ export class InventarioPage implements OnInit {
 
       let pasaAlertaStock = true;
       if (this.soloAlertas) {
-        const catSafe = (p.categoria || '').toUpperCase();
-        const esServicio = catSafe.includes('SERVICIO');
-        pasaAlertaStock = !esServicio && (Number(p.stock_actual) <= Number(p.stock_minimo));
+        pasaAlertaStock = this.esStockCritico(p);
       }
       
       return coincideBusqueda && pasaAlertaStock;
@@ -502,7 +522,17 @@ export class InventarioPage implements OnInit {
 
     const { data } = await modal.onWillDismiss();
     if (data) {
-      this.cargarDatos();
+      if (data.categoria && data.categoria !== this.segmentoActual) {
+        this.segmentoActual = data.categoria;
+      }
+      this.soloAlertas = false;
+      this.searchTerm = '';
+      await this.cargarDatos();
+      this.cargarAlertasCaducidad();
+      this.mostrarToast(
+        `Artículo "${data.nombre || ''}" registrado (${data.stock_inicial ?? 0} pzs)`,
+        'success'
+      );
     }
   }
 
@@ -564,15 +594,29 @@ export class InventarioPage implements OnInit {
   async ajustarStock(producto: Articulo, cantidadAjuste: number) {
     if (producto.stock_actual + cantidadAjuste < 0) return;
 
-    // Determinar la sucursal a la que se le suma/resta stock
     let sucursalAfectar = this.idSucursalActual;
-    const userSuc = this.authService.obtenerSucursalActual();
-    if (userSuc) {
-      sucursalAfectar = typeof userSuc === 'number' ? `HL0${userSuc}` : userSuc;
+    if (this.sucursalModo !== 'POR_SUCURSAL') {
+      const userSuc = this.authService.obtenerSucursalActual();
+      if (userSuc) {
+        sucursalAfectar = typeof userSuc === 'number' ? `HL${String(userSuc).padStart(2, '0')}` : String(userSuc);
+      }
     }
 
-    // Actualización visual en la interfaz
+    const eraCritico = this.esStockCritico(producto);
     producto.stock_actual += cantidadAjuste;
+    const ahoraCritico = this.esStockCritico(producto);
+
+    if ((producto as any).stocks_sucursales && typeof (producto as any).stocks_sucursales === 'object') {
+      const prevSuc = Number((producto as any).stocks_sucursales[sucursalAfectar] || 0);
+      (producto as any).stocks_sucursales[sucursalAfectar] = Math.max(0, prevSuc + cantidadAjuste);
+    }
+
+    if (this.resumenGlobal) {
+      this.resumenGlobal.total_piezas = Math.max(0, Number(this.resumenGlobal.total_piezas || 0) + cantidadAjuste);
+      this.resumenGlobal.valor_total = Math.max(0, Number(this.resumenGlobal.valor_total || 0) + (cantidadAjuste * Number(producto.precio_venta || 0)));
+      if (!eraCritico && ahoraCritico) this.resumenGlobal.stock_critico_total += 1;
+      if (eraCritico && !ahoraCritico) this.resumenGlobal.stock_critico_total = Math.max(0, this.resumenGlobal.stock_critico_total - 1);
+    }
     this.recalcularKPIs();
 
     this.inventarioService
@@ -586,7 +630,12 @@ export class InventarioPage implements OnInit {
         error: (err) => {
           console.error('Error al ajustar stock', err);
           producto.stock_actual -= cantidadAjuste;
+          if (this.resumenGlobal) {
+            this.resumenGlobal.total_piezas = Math.max(0, Number(this.resumenGlobal.total_piezas || 0) - cantidadAjuste);
+            this.resumenGlobal.valor_total = Math.max(0, Number(this.resumenGlobal.valor_total || 0) - (cantidadAjuste * Number(producto.precio_venta || 0)));
+          }
           this.recalcularKPIs();
+          this.mostrarToast('No se pudo actualizar el stock en el servidor', 'danger');
         },
       });
   }
