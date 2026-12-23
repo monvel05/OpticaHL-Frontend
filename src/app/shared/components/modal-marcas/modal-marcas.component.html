@@ -4,6 +4,10 @@
       {{ modoSeleccion ? 'Seleccionar / Gestionar Marca' : 'Catálogo de Marcas' }}
     </ion-title>
     <ion-buttons slot="end">
+      <ion-button (click)="generarPdfMarcas()" [disabled]="marcas.length === 0" title="Descargar lista de marcas en PDF">
+        <ion-icon name="download-outline" slot="start"></ion-icon>
+        <span>PDF</span>
+      </ion-button>
       <ion-button (click)="cargarDatos()" title="Refrescar">
         <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>
       </ion-button>
