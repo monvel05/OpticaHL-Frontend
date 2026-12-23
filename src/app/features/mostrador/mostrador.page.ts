@@ -196,9 +196,21 @@ export class MostradorPage implements OnInit, OnDestroy {
     }
   }
 
+  ionViewWillLeave() {
+    if (this.intervaloTraspasos) {
+      clearInterval(this.intervaloTraspasos);
+      this.intervaloTraspasos = null;
+    }
+  }
+
   ionViewWillEnter() {
     this.cargarPromocionesVigentes();
     this.cargarConteoTraspasos();
+    if (!this.intervaloTraspasos) {
+      this.intervaloTraspasos = setInterval(() => {
+        this.cargarConteoTraspasos();
+      }, 20000);
+    }
   }
 
   cargarPromocionesVigentes() {
@@ -212,6 +224,10 @@ export class MostradorPage implements OnInit, OnDestroy {
   }
 
   cargarConteoTraspasos() {
+    if (!this.authService.estaAutenticado() || !this.authService.getTokenSync()) {
+      this.ngOnDestroy();
+      return;
+    }
     this.trasladoService.obtenerSolicitudes(this.sucursalActualId, 'PENDIENTE').subscribe({
       next: (res) => {
         if (res.success && res.data) {
@@ -219,7 +235,11 @@ export class MostradorPage implements OnInit, OnDestroy {
           this.cdr.detectChanges();
         }
       },
-      error: () => {}
+      error: (err) => {
+        if (err?.status === 401 || err?.status === 403) {
+          this.ngOnDestroy();
+        }
+      }
     });
   }
 

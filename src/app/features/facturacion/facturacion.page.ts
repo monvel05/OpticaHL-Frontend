@@ -13,7 +13,7 @@ import {
   closeCircleOutline, searchOutline, refreshOutline, documentTextOutline, 
   checkmarkCircleOutline, alertCircleOutline, eyeOutline, filterOutline,
   personOutline, cardOutline, businessOutline, lockClosedOutline, keyOutline,
-  closeOutline, checkmarkCircle, logoWhatsapp
+  closeOutline, checkmarkCircle, logoWhatsapp, syncOutline
 } from 'ionicons/icons';
 import { FacturacionService, ConceptoFactura } from '../../core/services/facturacion.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -94,6 +94,8 @@ export class FacturacionPage implements OnInit {
   motivoCancelacion: string = '02';
   uuidSustitucion: string = '';
   cancelandoFactura: boolean = false;
+  sincronizandoFacte: boolean = false;
+  sincronizandoFacturaId: string | null = null;
 
   // Catálogos SAT CFDI 4.0
   regimenesFiscales = [
@@ -198,7 +200,8 @@ export class FacturacionPage implements OnInit {
       closeCircleOutline, searchOutline, refreshOutline, documentTextOutline, 
       checkmarkCircleOutline, alertCircleOutline, eyeOutline, filterOutline,
       personOutline, cardOutline, businessOutline, lockClosedOutline, keyOutline,
-      closeOutline, checkmarkCircle, logoWhatsapp,
+      closeOutline, checkmarkCircle, logoWhatsapp, syncOutline,
+      'sync-outline': syncOutline,
       'logo-whatsapp': logoWhatsapp,
       'lock-closed-outline': lockClosedOutline,
       'key-outline': keyOutline,
@@ -673,18 +676,57 @@ export class FacturacionPage implements OnInit {
       next: (res) => {
         this.cancelandoFactura = false;
         if (res && res.exito) {
-          alert(`Factura ${this.facturaACancelar.num_factura} cancelada correctamente.`);
+          alert(res.mensaje || `Factura ${this.facturaACancelar.num_factura} cancelada correctamente.`);
           this.cerrarModalCancelar();
           this.cargarHistorialFacturas();
         } else {
-          alert(`Error al cancelar: ${res?.mensaje || 'Error al cancelar'}`);
+          const det = res?.detalle ? `\n${res.detalle}` : '';
+          alert(`Error al cancelar: ${res?.mensaje || 'Error al cancelar'}${det}`);
         }
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.cancelandoFactura = false;
         console.error('Error al cancelar factura:', err);
-        alert(`Error al procesar la cancelación: ${err.error?.mensaje || err.message}`);
+        const det = err.error?.detalle ? `\n${err.error.detalle}` : '';
+        alert(`Error al procesar la cancelación: ${err.error?.mensaje || err.message}${det}`);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  sincronizarFacteLote() {
+    this.sincronizandoFacte = true;
+    this.cdr.detectChanges();
+    this.facturacionService.sincronizarEstatusLote().subscribe({
+      next: (res) => {
+        this.sincronizandoFacte = false;
+        alert(res?.mensaje || 'Estatus sincronizado con FACTE.');
+        this.cargarHistorialFacturas();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.sincronizandoFacte = false;
+        alert(`Error al sincronizar con FACTE: ${err.error?.mensaje || err.message}`);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  sincronizarFacturaIndividual(f: any) {
+    if (!f?.num_factura) return;
+    this.sincronizandoFacturaId = f.num_factura;
+    this.cdr.detectChanges();
+    this.facturacionService.sincronizarEstatusFactura(f.num_factura).subscribe({
+      next: (res) => {
+        this.sincronizandoFacturaId = null;
+        alert(res?.mensaje || 'Estatus actualizado desde FACTE.');
+        this.cargarHistorialFacturas();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.sincronizandoFacturaId = null;
+        alert(`Error al consultar FACTE: ${err.error?.mensaje || err.message}`);
         this.cdr.detectChanges();
       }
     });

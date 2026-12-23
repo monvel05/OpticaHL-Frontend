@@ -106,6 +106,14 @@ export class FacturacionService {
     });
   }
 
+  sincronizarEstatusFactura(numFactura: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${numFactura}/sincronizar-estatus`, {});
+  }
+
+  sincronizarEstatusLote(): Observable<any> {
+    return this.http.post(`${this.apiUrl}/sincronizar-lote`, {});
+  }
+
   /**
    * Descarga el archivo XML de la factura autenticándose mediante la sesión activa
    */
