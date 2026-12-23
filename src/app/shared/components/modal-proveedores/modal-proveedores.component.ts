@@ -9,10 +9,11 @@ import {
 import { addIcons } from 'ionicons';
 import {
   closeOutline, addOutline, refreshOutline, businessOutline,
-  createOutline, trashOutline, callOutline, mailOutline, locationOutline
+  createOutline, trashOutline, callOutline, mailOutline, locationOutline, downloadOutline
 } from 'ionicons/icons';
 import { ProveedoresService, Proveedor } from 'src/app/core/services/proveedores.service';
 import { AuthService } from 'src/app/core/services/auth.service';
+import { DocumentosPdfService } from 'src/app/core/services/documentos-pdf.service';
 import { ProveedorModalComponent } from '../proveedor-modal/proveedor-modal.component';
 
 @Component({
@@ -33,6 +34,7 @@ export class ModalProveedoresComponent implements OnInit {
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
   private cdr = inject(ChangeDetectorRef);
+  private docsPdf = inject(DocumentosPdfService);
 
   public puedeGestionar: boolean = false;
   public proveedores: Proveedor[] = [];
@@ -42,8 +44,14 @@ export class ModalProveedoresComponent implements OnInit {
   constructor() {
     addIcons({
       closeOutline, addOutline, refreshOutline, businessOutline,
-      createOutline, trashOutline, callOutline, mailOutline, locationOutline
+      createOutline, trashOutline, callOutline, mailOutline, locationOutline, downloadOutline
     });
+  }
+
+  descargarPdfProveedores() {
+    if (!this.proveedores.length) return;
+    this.docsPdf.descargarDirectorioProveedores(this.proveedores, this.busqueda);
+    this.mostrarToast('Directorio de proveedores descargado en PDF.', 'success');
   }
 
   ngOnInit() {

@@ -9,8 +9,9 @@ import {
   IonItem, IonLabel, IonButtons, IonIcon, IonBackButton, IonMenuButton 
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { printOutline, addOutline, trashOutline } from 'ionicons/icons';
+import { printOutline, addOutline, trashOutline, downloadOutline } from 'ionicons/icons';
 import { ProveedoresService } from '../../core/services/proveedores.service';
+import { DocumentosPdfService } from '../../core/services/documentos-pdf.service';
 import { ArticuloModalComponent, Articulo } from '../../shared/components/articulo-modal/articulo-modal.component';
 
 @Component({
@@ -50,9 +51,31 @@ export class ComprasPage implements OnInit {
     private modalCtrl: ModalController,
     private toastCtrl: ToastController,
     private alertCtrl: AlertController,
-    private cdRef: ChangeDetectorRef
+    private cdRef: ChangeDetectorRef,
+    private docsPdf: DocumentosPdfService
   ) {
-    addIcons({ printOutline, addOutline, trashOutline });
+    addIcons({ printOutline, addOutline, trashOutline, downloadOutline });
+  }
+
+  descargarPdfOrdenCompra() {
+    if (this.items.length === 0) {
+      this.mostrarToast('Agrega al menos un artículo para generar el PDF.', 'warning');
+      return;
+    }
+    this.docsPdf.descargarOrdenCompraProveedor({
+      claveProveedor: this.compra.clave,
+      nombreProveedor: this.nombreProveedor,
+      numFactura: this.compra.num_factura,
+      fechaFactura: this.compra.fecha_factura,
+      tipoCompra: this.compra.tipo_compra,
+      items: this.items,
+      subtotal: this.compra.subtotal,
+      descuento: this.compra.descuento,
+      otrosCargos: this.compra.otros_cargos,
+      iva: this.compra.iva,
+      total: this.compra.total
+    });
+    this.mostrarToast('Orden de compra descargada en PDF.', 'success');
   }
 
   ngOnInit() {

@@ -133,6 +133,12 @@
           <ion-button expand="block" color="success" (click)="grabarCompra()">Grabar</ion-button>
         </ion-col>
         <ion-col size="6">
+          <ion-button expand="block" color="primary" fill="outline" (click)="descargarPdfOrdenCompra()">
+            <ion-icon slot="start" name="download-outline"></ion-icon>
+            PDF Orden
+          </ion-button>
+        </ion-col>
+        <ion-col size="6">
           <ion-button expand="block" color="medium" fill="outline" (click)="cancelar()">Cancelar</ion-button>
         </ion-col>
       </ion-row>

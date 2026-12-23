@@ -102,6 +102,10 @@
           <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
           Garantías
         </ion-button>
+        <ion-button (click)="descargarReposicionStockPdf()" fill="outline" color="light" size="small" style="font-weight: 600;" title="Orden de reposición PDF para stock crítico">
+          <ion-icon slot="start" name="download-outline"></ion-icon>
+          Reposición PDF
+        </ion-button>
       </div>
     </div>
   }
@@ -360,6 +364,10 @@
         <ion-toolbar color="primary">
           <ion-title>Kardex: {{ productoKardex?.nombre }}</ion-title>
           <ion-buttons slot="end">
+            <ion-button (click)="descargarKardexPdf()" [disabled]="movimientosKardex.length === 0" title="Descargar Kardex en PDF">
+              <ion-icon name="download-outline" slot="start"></ion-icon>
+              <span>PDF</span>
+            </ion-button>
             <ion-button (click)="modalKardexAbierto = false">
               <ion-icon name="close-outline" slot="icon-only"></ion-icon>
             </ion-button>
@@ -404,6 +412,10 @@
         <ion-toolbar color="warning">
           <ion-title>Alertas de Caducidad (Próximos 3 meses)</ion-title>
           <ion-buttons slot="end">
+            <ion-button (click)="descargarCaducidadesPdf()" [disabled]="alertasCaducidad.length === 0" title="Descargar Reporte de Caducidades en PDF">
+              <ion-icon name="download-outline" slot="start"></ion-icon>
+              <span>PDF</span>
+            </ion-button>
             <ion-button (click)="modalCaducidadAbierto = false">
               <ion-icon name="close-outline" slot="icon-only"></ion-icon>
             </ion-button>

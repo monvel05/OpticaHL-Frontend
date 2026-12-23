@@ -11,9 +11,10 @@ import {
 import { addIcons } from 'ionicons';
 import {
   shieldCheckmarkOutline, refreshOutline, pricetagOutline, personOutline,
-  cubeOutline, codeSlashOutline, calendarOutline, timeOutline, alertCircleOutline
+  cubeOutline, codeSlashOutline, calendarOutline, timeOutline, alertCircleOutline, downloadOutline
 } from 'ionicons/icons';
 import { AuditoriaService } from '../../core/services/auditoria.service';
+import { DocumentosPdfService } from '../../core/services/documentos-pdf.service';
 
 @Component({
   selector: 'app-auditoria',
@@ -50,12 +51,23 @@ export class AuditoriaPage implements OnInit, OnDestroy {
   constructor(
     private auditoriaService: AuditoriaService,
     private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private docsPdf: DocumentosPdfService
   ) {
     addIcons({
       shieldCheckmarkOutline, refreshOutline, pricetagOutline, personOutline,
-      cubeOutline, codeSlashOutline, calendarOutline, timeOutline, alertCircleOutline
+      cubeOutline, codeSlashOutline, calendarOutline, timeOutline, alertCircleOutline, downloadOutline
     });
+  }
+
+  descargarAuditoriaPdf() {
+    if (!this.registros || this.registros.length === 0) {
+      this.mostrarToast('No hay registros para exportar.', 'warning');
+      return;
+    }
+    const resumen = `Módulo: ${this.filtroModulo}${this.fechaInicio ? ' Desde ' + this.fechaInicio : ''}${this.fechaFin ? ' Hasta ' + this.fechaFin : ''}`;
+    this.docsPdf.descargarAuditoria(this.registros, resumen);
+    this.mostrarToast('Reporte de auditoría descargado en PDF.', 'success');
   }
 
   ngOnInit() {

@@ -17,6 +17,7 @@ import {
 } from 'ionicons/icons';
 import { FacturacionService, ConceptoFactura } from '../../core/services/facturacion.service';
 import { AuthService } from '../../core/services/auth.service';
+import { DocumentosPdfService } from '../../core/services/documentos-pdf.service';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
 @Component({
@@ -38,6 +39,7 @@ export class FacturacionPage implements OnInit {
   private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private docsPdf = inject(DocumentosPdfService);
 
   public parseFloat = parseFloat;
 
@@ -730,5 +732,26 @@ export class FacturacionPage implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  descargarReporteFacturacionPdf() {
+    if (!this.facturasList || this.facturasList.length === 0) {
+      alert('No hay facturas listadas para exportar.');
+      return;
+    }
+    const info = `Estatus: ${this.filtroEstatus}${this.filtroFechaInicio ? ' | Desde ' + this.filtroFechaInicio : ''}${this.filtroFechaFin ? ' Hasta ' + this.filtroFechaFin : ''}`;
+    this.docsPdf.descargarReporteFacturacionPDF(
+      this.facturasList,
+      { totalMonto: this.kpiTotalMonto, vigentes: this.kpiTotalVigentes, canceladas: this.kpiTotalCanceladas },
+      info
+    );
+  }
+
+  descargarReporteFacturacionCsv() {
+    if (!this.facturasList || this.facturasList.length === 0) {
+      alert('No hay facturas listadas para exportar.');
+      return;
+    }
+    this.docsPdf.descargarReporteFacturacionCSV(this.facturasList);
   }
 }

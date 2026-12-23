@@ -46,6 +46,7 @@ import {
 } from '../../core/services/inventario.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProveedoresService } from '../../core/services/proveedores.service';
+import { DocumentosPdfService } from '../../core/services/documentos-pdf.service';
 import { FormularioArticuloComponent } from '../../shared/components/formulario-articulo/formulario-articulo.component';
 import { ModalMarcasComponent } from '../../shared/components/modal-marcas/modal-marcas.component';
 import { ModalProveedoresComponent } from '../../shared/components/modal-proveedores/modal-proveedores.component';
@@ -143,6 +144,7 @@ export class InventarioPage implements OnInit {
   private toastCtrl = inject(ToastController);
   private provService = inject(ProveedoresService);
   private router = inject(Router);
+  private docsPdf = inject(DocumentosPdfService);
   private cdr = inject(ChangeDetectorRef);
   private yaCargoInicial = false;
 
@@ -873,5 +875,37 @@ export class InventarioPage implements OnInit {
       },
       error: () => this.mostrarToast('Error al enviar recordatorio', 'danger')
     });
+  }
+
+  descargarKardexPdf() {
+    if (!this.productoKardex || this.movimientosKardex.length === 0) {
+      this.mostrarToast('No hay movimientos para exportar.', 'warning');
+      return;
+    }
+    this.docsPdf.descargarKardexArticulo(this.productoKardex, this.movimientosKardex);
+    this.mostrarToast('Kardex descargado en PDF.', 'success');
+  }
+
+  descargarCaducidadesPdf() {
+    if (!this.alertasCaducidad || this.alertasCaducidad.length === 0) {
+      this.mostrarToast('No hay alertas de caducidad para exportar.', 'warning');
+      return;
+    }
+    const suc = this.sucursalModo === 'POR_SUCURSAL' ? this.idSucursalActual : 'Todas';
+    this.docsPdf.descargarReporteCaducidades(this.alertasCaducidad, suc);
+    this.mostrarToast('Reporte de caducidades descargado en PDF.', 'success');
+  }
+
+  descargarReposicionStockPdf() {
+    const suc = this.sucursalModo === 'POR_SUCURSAL' ? this.idSucursalActual : 'Todas';
+    const criticos = this.productos.filter(
+      (p) => String(p.categoria || '').toUpperCase() !== 'SERVICIO' && Number(p.stock_actual || 0) <= Number(p.stock_minimo || 1)
+    );
+    if (criticos.length === 0) {
+      this.mostrarToast('No hay artículos en stock crítico en esta vista.', 'warning');
+      return;
+    }
+    this.docsPdf.descargarOrdenReposicionCritica(this.productos, suc);
+    this.mostrarToast('Orden de reposición descargada en PDF.', 'success');
   }
 }

@@ -135,8 +135,12 @@
                   }
                 </div>
 
-                @if (g.estado === 'ABIERTA' || g.estado === 'EN_PROCESO_PROVEEDOR') {
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                  <ion-button size="small" fill="outline" color="primary" (click)="descargarTalonPdf(g)" title="Descargar Comprobante / Talón PDF">
+                    <ion-icon name="download-outline" slot="start"></ion-icon>
+                    Talón PDF
+                  </ion-button>
+                  @if (g.estado === 'ABIERTA' || g.estado === 'EN_PROCESO_PROVEEDOR') {
                     @if (g.estado === 'ABIERTA') {
                       <ion-button size="small" fill="outline" color="warning" (click)="cambiarEstado(g, 'EN_PROCESO_PROVEEDOR')">
                         <ion-icon name="time-outline" slot="start"></ion-icon>
@@ -151,8 +155,8 @@
                       <ion-icon name="close-circle-outline" slot="start"></ion-icon>
                       Rechazar
                     </ion-button>
-                  </div>
-                }
+                  }
+                </div>
               </div>
             }
           </div>

@@ -9,8 +9,9 @@ import {
   IonMenuButton, AlertController, ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { printOutline, barcodeOutline, cartOutline, createOutline, addOutline, pricetagOutline } from 'ionicons/icons';
+import { printOutline, barcodeOutline, cartOutline, createOutline, addOutline, pricetagOutline, downloadOutline } from 'ionicons/icons';
 import { ProveedoresService, Proveedor } from '../../core/services/proveedores.service';
+import { DocumentosPdfService } from '../../core/services/documentos-pdf.service';
 import { ProveedorModalComponent } from '../../shared/components/proveedor-modal/proveedor-modal.component';
 import { ModalMarcasComponent } from '../../shared/components/modal-marcas/modal-marcas.component';
 
@@ -37,9 +38,19 @@ export class ProveedoresPage implements OnInit {
     private modalCtrl: ModalController,
     private alertCtrl: AlertController,
     private toastCtrl: ToastController,
-    private router: Router
+    private router: Router,
+    private docsPdf: DocumentosPdfService
   ) {
-    addIcons({ printOutline, barcodeOutline, cartOutline, createOutline, addOutline, pricetagOutline });
+    addIcons({ printOutline, barcodeOutline, cartOutline, createOutline, addOutline, pricetagOutline, downloadOutline });
+  }
+
+  descargarDirectorioPdf() {
+    if (!this.proveedores || this.proveedores.length === 0) {
+      this.mostrarToast('No hay proveedores listados para exportar.', 'warning');
+      return;
+    }
+    this.docsPdf.descargarDirectorioProveedores(this.proveedores, this.terminoBusqueda);
+    this.mostrarToast('Directorio de proveedores descargado en PDF.', 'success');
   }
 
   ngOnInit() {

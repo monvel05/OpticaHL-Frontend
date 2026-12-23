@@ -512,10 +512,18 @@
                 </ion-select>
               </ion-item>
             </ion-col>
-            <ion-col size="4" size-md="3" class="text-right" style="display: flex; gap: 6px; justify-content: flex-end; align-items: center;">
+            <ion-col size="4" size-md="3" class="text-right" style="display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+              <ion-button fill="outline" color="tertiary" size="small" (click)="descargarReporteFacturacionPdf()" [disabled]="facturasList.length === 0" title="Descargar relación mensual en PDF">
+                <ion-icon name="download-outline" slot="start"></ion-icon>
+                PDF
+              </ion-button>
+              <ion-button fill="outline" color="success" size="small" (click)="descargarReporteFacturacionCsv()" [disabled]="facturasList.length === 0" title="Descargar relación en Excel CSV">
+                <ion-icon name="document-text-outline" slot="start"></ion-icon>
+                CSV
+              </ion-button>
               <ion-button fill="outline" color="primary" size="small" (click)="sincronizarFacteLote()" [disabled]="sincronizandoFacte" title="Consultar estatus real en FACTE / SAT">
                 <ion-icon name="sync-outline" slot="start"></ion-icon>
-                {{ sincronizandoFacte ? 'Sincronizando...' : 'Sincronizar FACTE' }}
+                {{ sincronizandoFacte ? 'Sincronizando...' : 'Sincronizar' }}
               </ion-button>
               <ion-button fill="outline" size="small" (click)="cargarHistorialFacturas()" class="refresh-btn" title="Recargar tabla">
                 <ion-icon name="refresh-outline" slot="icon-only"></ion-icon>

@@ -11,10 +11,11 @@ import {
 import { addIcons } from 'ionicons';
 import {
   shieldCheckmarkOutline, searchOutline, addCircleOutline, checkmarkCircleOutline,
-  closeCircleOutline, timeOutline, refreshOutline
+  closeCircleOutline, timeOutline, refreshOutline, downloadOutline
 } from 'ionicons/icons';
 import { GarantiaService } from '../../core/services/garantia.service';
 import { AuthService } from '../../core/services/auth.service';
+import { DocumentosPdfService } from '../../core/services/documentos-pdf.service';
 
 @Component({
   selector: 'app-garantias',
@@ -57,12 +58,18 @@ export class GarantiasPage implements OnInit, OnDestroy {
     private garantiaService: GarantiaService,
     private authService: AuthService,
     private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private docsPdf: DocumentosPdfService
   ) {
     addIcons({
       shieldCheckmarkOutline, searchOutline, addCircleOutline,
-      checkmarkCircleOutline, closeCircleOutline, timeOutline, refreshOutline
+      checkmarkCircleOutline, closeCircleOutline, timeOutline, refreshOutline, downloadOutline
     });
+  }
+
+  descargarTalonPdf(g: any) {
+    this.docsPdf.descargarTalonGarantia(g);
+    this.mostrarToast('Comprobante de garantía descargado en PDF.', 'success');
   }
 
   ngOnInit() {

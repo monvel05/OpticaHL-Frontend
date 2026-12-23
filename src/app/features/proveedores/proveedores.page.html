@@ -6,6 +6,10 @@
     <ion-title>Módulo de Proveedores</ion-title>
 
     <ion-buttons slot="end">
+      <ion-button (click)="descargarDirectorioPdf()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Descargar Directorio de Proveedores en PDF">
+        <ion-icon slot="start" name="download-outline"></ion-icon>
+        <span class="ion-hide-sm-down">Directorio PDF</span>
+      </ion-button>
       <!-- Botón Catálogo de Marcas -->
       <ion-button (click)="abrirModalMarcas()" fill="outline" color="light" size="small" style="font-weight: bold; margin-right: 6px;" title="Catálogo de Marcas y Proveedores">
         <ion-icon slot="start" name="pricetag-outline"></ion-icon>

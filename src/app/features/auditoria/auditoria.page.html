@@ -5,6 +5,10 @@
     </ion-buttons>
     <ion-title>Auditoría y Bitácora de Cambios</ion-title>
     <ion-buttons slot="end">
+      <ion-button (click)="descargarAuditoriaPdf()" [disabled]="registros.length === 0" title="Descargar reporte de auditoría en PDF">
+        <ion-icon slot="start" name="download-outline"></ion-icon>
+        <span class="ion-hide-sm-down">PDF</span>
+      </ion-button>
       <ion-button (click)="cargarAuditoria()" title="Actualizar bitácora">
         <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
       </ion-button>
