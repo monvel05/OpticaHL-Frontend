@@ -67,6 +67,7 @@
           <ion-item lines="full">
             <ion-select label="Módulo / Tipo" labelPlacement="stacked" [(ngModel)]="filtroModulo" (ionChange)="cargarAuditoria()" interface="popover">
               <ion-select-option value="TODOS">Todos los módulos</ion-select-option>
+              <ion-select-option value="ACCESOS">Accesos / Inicios de Sesión</ion-select-option>
               <ion-select-option value="SOLO_PRECIOS">Solo Cambios de Precio / Desc.</ion-select-option>
               <ion-select-option value="ARTICULOS">Artículos (Altas / Ediciones)</ion-select-option>
               <ion-select-option value="INVENTARIO">Inventario / Stock / Lotes</ion-select-option>
@@ -78,6 +79,8 @@
               <ion-select-option value="MARCAS">Marcas</ion-select-option>
               <ion-select-option value="PROVEEDORES">Proveedores</ion-select-option>
               <ion-select-option value="SUCURSALES">Sucursales</ion-select-option>
+              <ion-select-option value="CLIENTES">Clientes / Pacientes</ion-select-option>
+              <ion-select-option value="CAJA">Caja / Pagos</ion-select-option>
             </ion-select>
           </ion-item>
 

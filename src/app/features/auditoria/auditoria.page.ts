@@ -126,6 +126,8 @@ export class AuditoriaPage implements OnInit, OnDestroy {
       case 'CREACION': return 'success';
       case 'MODIFICACION': return 'warning';
       case 'ELIMINACION': return 'danger';
+      case 'LOGIN':
+      case 'ACCESO': return 'tertiary';
       default: return 'primary';
     }
   }
