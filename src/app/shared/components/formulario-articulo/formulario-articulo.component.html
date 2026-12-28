@@ -1,19 +1,44 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
     <ion-buttons slot="start">
-      <ion-button (click)="cerrar()">
+      <ion-button (click)="cerrar()" title="Cerrar (Esc)">
         <ion-icon slot="icon-only" name="close-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
     <ion-title>{{ articuloExistente ? 'Editar' : 'Nuevo' }} {{ tituloVista }}</ion-title>
     <ion-buttons slot="end">
       @if (articuloExistente) {
-        <ion-button (click)="confirmarEliminacion()" color="danger" fill="clear">
+        <ion-button (click)="confirmarEliminacion()" color="danger" fill="clear" title="Eliminar artículo">
           <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
         </ion-button>
       }
-      <ion-button (click)="guardar()" [disabled]="guardando || !articulo.nombre || !articulo.precio || articulo.precio <= 0"
-        class="btn-guardar" style="font-weight: bold;">
+      <ion-button
+        (click)="abrirAtajos()"
+        fill="clear"
+        color="light"
+        size="small"
+        title="Ver atajos de teclado (Alt+K)"
+      >
+        <ion-icon slot="start" name="keypad-outline"></ion-icon>
+        <span class="ion-hide-sm-down">Atajos</span>
+      </ion-button>
+      <ion-button
+        (click)="togglePantallaCompleta()"
+        fill="clear"
+        color="light"
+        size="small"
+        class="ion-hide-sm-down"
+        [title]="pantallaCompleta ? 'Restaurar tamaño (Alt+X)' : 'Ampliar al tamaño de la pestaña (Alt+X)'"
+      >
+        <ion-icon slot="start" [name]="pantallaCompleta ? 'contract-outline' : 'expand-outline'"></ion-icon>
+        <span>{{ pantallaCompleta ? 'Restaurar' : 'Ampliar' }}</span>
+      </ion-button>
+      <ion-button
+        (click)="guardar()"
+        [disabled]="guardando || !articulo.nombre || !articulo.precio || articulo.precio <= 0"
+        class="btn-guardar"
+        title="Guardar artículo (Ctrl+S)"
+      >
         {{ guardando ? 'GUARDANDO...' : 'GUARDAR' }}
       </ion-button>
     </ion-buttons>
@@ -42,327 +67,420 @@
 </ion-header>
 
 <ion-content color="light">
-  <div class="form-wrapper" style="padding: 10px;">
+  <div class="form-wrapper" [class.expandido]="pantallaCompleta">
+    <div class="form-grid" [class.is-servicio]="tipoArticulo === 'SERVICIO'">
 
-    <!-- DATOS BÁSICOS -->
-    <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-      <ion-card-header style="padding-bottom: 5px;">
-        <ion-card-subtitle color="primary" style="font-weight: bold;">DATOS BÁSICOS ({{ tipoArticulo }})</ion-card-subtitle>
-      </ion-card-header>
+      <!-- COLUMNA IZQUIERDA: DATOS BÁSICOS + ESPECIFICACIONES -->
+      <div class="form-col">
 
-      <ion-card-content style="padding-top: 0;">
-        <ion-item lines="full" class="custom-item">
-          <ion-icon name="barcode-outline" slot="start" color="medium"></ion-icon>
-          <ion-input
-            label="Código / SKU (Automático: XXX-XXXXX)"
-            labelPlacement="stacked"
-            [(ngModel)]="articulo.codigo"
-            [readonly]="!articuloExistente"
-            [placeholder]="tipoArticulo === 'SERVICIO' ? 'Se genera SRV-XXXXX automáticamente' : 'Selecciona una marca para generar código'"></ion-input>
-        </ion-item>
+        <!-- DATOS BÁSICOS -->
+        <ion-card class="form-card">
+          <ion-card-header class="card-header-compact">
+            <ion-card-subtitle color="primary" class="card-subtitle-bold">DATOS BÁSICOS ({{ tipoArticulo }})</ion-card-subtitle>
+          </ion-card-header>
 
-        <ion-item lines="full" class="custom-item">
-          <ion-icon name="document-text-outline" slot="start" color="medium"></ion-icon>
-          @if (puedeEditarClaveSat) {
-            <ion-select label="Clave SAT (claveProdServ)" labelPlacement="stacked" [(ngModel)]="articulo.claveProdServ" interface="popover">
-              @for (sat of clavesSatOpciones; track sat.codigo) {
-                <ion-select-option [value]="sat.codigo">{{ sat.descripcion }}</ion-select-option>
-              }
-            </ion-select>
-          } @else {
-            <ion-input
-              label="Clave SAT (Solo Admin / Contador pueden modificarla)"
-              labelPlacement="stacked"
-              [value]="getDescripcionClaveSatActual()"
-              [readonly]="true"></ion-input>
-          }
-        </ion-item>
-
-        <ion-item lines="full" class="custom-item">
-          <ion-icon [name]="tipoArticulo === 'SERVICIO' ? 'build-outline' : (tipoArticulo === 'MICA' ? 'eye-outline' : (tipoArticulo === 'ACCESORIO' ? 'pricetag-outline' : 'glasses-outline'))" slot="start" color="medium"></ion-icon>
-          <ion-input label="Nombre *" labelPlacement="stacked" [(ngModel)]="articulo.nombre"
-            [placeholder]="tipoArticulo === 'SERVICIO' ? 'Ej. Examen de la vista completo' : 'Ej. Ray-Ban Wayfarer Classic'"></ion-input>
-        </ion-item>
-
-        @if (tipoArticulo !== 'SERVICIO') {
-          <div class="brand-selector-container" style="padding: 6px 15px 5px 15px; display: flex; align-items: flex-start; gap: 8px;">
-            <div style="flex: 1; min-width: 0;">
-              <app-selector-entidad
-                label="Seleccionar Marca *"
-                placeholder="Buscar o seleccionar marca..."
-                icon="pricetag-outline"
-                [opciones]="marcasDisponibles"
-                [valorSeleccionado]="articulo.marcaId"
-                (seleccionado)="onMarcaSelected($event)">
-              </app-selector-entidad>
-            </div>
-            <ion-button fill="outline" color="primary" size="small" (click)="abrirModalGestionMarcas()" title="Crear o gestionar marcas" style="margin-top: 10px; font-weight: 600; white-space: nowrap; --border-radius: 8px;">
-              <ion-icon slot="start" name="add-outline"></ion-icon>
-              Marca
-            </ion-button>
-          </div>
-
-          <div class="brand-selector-container" style="padding: 4px 15px 6px 15px; display: flex; align-items: flex-start; gap: 8px;">
-            <div style="flex: 1; min-width: 0;">
-              <app-selector-entidad
-                label="Proveedor *"
-                placeholder="Buscar o seleccionar proveedor..."
-                icon="business-outline"
-                [opciones]="proveedoresDisponibles"
-                [valorSeleccionado]="articulo.proveedorId"
-                (seleccionado)="onProveedorSelected($event)">
-              </app-selector-entidad>
-            </div>
-            <ion-button fill="outline" color="secondary" size="small" (click)="abrirModalNuevoProveedor()" title="Registrar nuevo proveedor" style="margin-top: 10px; font-weight: 600; white-space: nowrap; --border-radius: 8px;">
-              <ion-icon slot="start" name="add-outline"></ion-icon>
-              Proveedor
-            </ion-button>
-          </div>
-        }
-      </ion-card-content>
-    </ion-card>
-
-    <!-- ESPECIFICACIONES POR CATEGORÍA -->
-    @if (tipoArticulo === 'ARMAZON' || tipoArticulo === 'Z') {
-      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-        <ion-card-header style="padding-bottom: 5px;">
-          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES DEL ARMAZÓN</ion-card-subtitle>
-        </ion-card-header>
-
-        <ion-card-content style="padding-top: 0;">
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Material" labelPlacement="stacked" [(ngModel)]="articulo.material"
-              placeholder="Ej. Acetato, Titanio, Metal, TR90"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Color / Tono" labelPlacement="stacked" [(ngModel)]="articulo.color"
-              placeholder="Ej. Negro Mate, Carey, Dorado"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Forma / Estilo" labelPlacement="stacked" [(ngModel)]="articulo.forma"
-              placeholder="Ej. Rectangular, Redondo, Aviador, Cat-Eye"></ion-input>
-          </ion-item>
-
-          <ion-grid class="ion-no-padding" style="margin-top: 6px;">
-            <ion-row>
-              <ion-col size="4">
-                <ion-item lines="full" class="custom-item">
-                  <ion-input type="number" label="Puente (mm)" labelPlacement="stacked" [(ngModel)]="articulo.puente" placeholder="18"></ion-input>
-                </ion-item>
-              </ion-col>
-              <ion-col size="4">
-                <ion-item lines="full" class="custom-item">
-                  <ion-input type="number" label="Diagonal / Mica" labelPlacement="stacked" [(ngModel)]="articulo.diagonal" placeholder="52"></ion-input>
-                </ion-item>
-              </ion-col>
-              <ion-col size="4">
-                <ion-item lines="full" class="custom-item">
-                  <ion-input label="Varilla / Base" labelPlacement="stacked" [(ngModel)]="articulo.base" placeholder="140"></ion-input>
-                </ion-item>
-              </ion-col>
-            </ion-row>
-          </ion-grid>
-        </ion-card-content>
-      </ion-card>
-    } @else if (tipoArticulo === 'MICA' || tipoArticulo === 'S') {
-      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-        <ion-card-header style="padding-bottom: 5px;">
-          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES DE MICA / CRISTAL</ion-card-subtitle>
-        </ion-card-header>
-
-        <ion-card-content style="padding-top: 0;">
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Material / Índice" labelPlacement="stacked" [(ngModel)]="articulo.material"
-              placeholder="Ej. CR-39, Policarbonato, High Index 1.67"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Diseño / Tipo" labelPlacement="stacked" [(ngModel)]="articulo.forma"
-              placeholder="Ej. Monofocal, Bifocal, Progresivo, Ocupacional"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Tratamiento / Tono" labelPlacement="stacked" [(ngModel)]="articulo.color"
-              placeholder="Ej. Antirreflejante, Fotocromático, Filtro Azul"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-input label="Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
-              placeholder="Ej. 70mm, Base 4"></ion-input>
-          </ion-item>
-        </ion-card-content>
-      </ion-card>
-    } @else if (tipoArticulo === 'LENTE_CONTACTO' || tipoArticulo === 'LC') {
-      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-        <ion-card-header style="padding-bottom: 5px;">
-          <ion-card-subtitle color="primary" style="font-weight: bold;">ESPECIFICACIONES DE LENTE DE CONTACTO</ion-card-subtitle>
-        </ion-card-header>
-
-        <ion-card-content style="padding-top: 0;">
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Tipo / Uso" labelPlacement="stacked" [(ngModel)]="articulo.material"
-              placeholder="Ej. Blando Esférico, Tórico, Multifocal, Cosmético"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Graduación / Poder / Color" labelPlacement="stacked" [(ngModel)]="articulo.color"
-              placeholder="Ej. -2.50 D, Azul, Transparente"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Presentación / Caja" labelPlacement="stacked" [(ngModel)]="articulo.forma"
-              placeholder="Ej. Caja x6 mensuales, Caja x30 diarios, Solución 360ml"></ion-input>
-          </ion-item>
-
-          <ion-item lines="full" class="custom-item">
-            <ion-input label="Curva Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
-              placeholder="Ej. BC 8.6 / DIA 14.2"></ion-input>
-          </ion-item>
-
-          <ion-row style="margin-top: 6px;">
-            <ion-col size="6">
+          <ion-card-content class="card-content-compact">
+            <div class="two-col-fields">
               <ion-item lines="full" class="custom-item">
-                <ion-input label="Número de Lote (Opcional)" labelPlacement="stacked" [(ngModel)]="articulo.numeroLote"
-                  placeholder="Ej. LOT-2026A"></ion-input>
+                <ion-icon name="barcode-outline" slot="start" color="medium"></ion-icon>
+                <ion-input
+                  label="Código / SKU (XXX-XXXXX)"
+                  labelPlacement="stacked"
+                  [(ngModel)]="articulo.codigo"
+                  [readonly]="!articuloExistente"
+                  [placeholder]="tipoArticulo === 'SERVICIO' ? 'Automático SRV-XXXXX' : 'Se genera al elegir marca'"></ion-input>
               </ion-item>
-            </ion-col>
-            <ion-col size="6">
+
               <ion-item lines="full" class="custom-item">
-                <ion-input type="date" label="Fecha de Caducidad" labelPlacement="stacked" [(ngModel)]="articulo.fechaCaducidad"></ion-input>
+                <ion-icon name="document-text-outline" slot="start" color="medium"></ion-icon>
+                @if (puedeEditarClaveSat) {
+                  <ion-select label="Clave SAT (claveProdServ)" labelPlacement="stacked" [(ngModel)]="articulo.claveProdServ" interface="popover">
+                    @for (sat of clavesSatOpciones; track sat.codigo) {
+                      <ion-select-option [value]="sat.codigo">{{ sat.descripcion }}</ion-select-option>
+                    }
+                  </ion-select>
+                } @else {
+                  <ion-input
+                    label="Clave SAT (Solo Admin / Contador)"
+                    labelPlacement="stacked"
+                    [value]="getDescripcionClaveSatActual()"
+                    [readonly]="true"></ion-input>
+                }
               </ion-item>
-            </ion-col>
-          </ion-row>
-        </ion-card-content>
-      </ion-card>
-    } @else if (tipoArticulo === 'ACCESORIO' || tipoArticulo === 'A') {
-      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-        <ion-card-header style="padding-bottom: 5px;">
-          <ion-card-subtitle color="primary" style="font-weight: bold;">DETALLES DEL ACCESORIO</ion-card-subtitle>
-        </ion-card-header>
+            </div>
 
-        <ion-card-content style="padding-top: 0;">
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Tipo / Material" labelPlacement="stacked" [(ngModel)]="articulo.material"
-              placeholder="Ej. Estuche rígido, Microfibra, Solución limpiadora"></ion-input>
-          </ion-item>
+            <ion-item lines="full" class="custom-item">
+              <ion-icon [name]="tipoArticulo === 'SERVICIO' ? 'build-outline' : (tipoArticulo === 'MICA' ? 'eye-outline' : (tipoArticulo === 'ACCESORIO' ? 'pricetag-outline' : 'glasses-outline'))" slot="start" color="medium"></ion-icon>
+              <ion-input
+                #nombreInput
+                label="Nombre * (Ej. Mod. RB2140 Aro Ray-Ban)"
+                labelPlacement="stacked"
+                [(ngModel)]="articulo.nombre"
+                (ngModelChange)="onNombreOrMarcaChanged()"
+                [placeholder]="tipoArticulo === 'SERVICIO' ? 'Ej. Examen de la vista completo' : 'Mod. [Modelo*] Aro [Marca]'"></ion-input>
+            </ion-item>
 
-          <ion-item lines="full" class="custom-item">
-            <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
-            <ion-input label="Color / Presentación" labelPlacement="stacked" [(ngModel)]="articulo.color"
-              placeholder="Ej. Negro, 60ml, Paquete x10"></ion-input>
-          </ion-item>
-        </ion-card-content>
-      </ion-card>
-    }
-
-    <!-- PRECIOS Y COSTOS -->
-    <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-      <ion-card-header style="padding-bottom: 5px;">
-        <ion-card-subtitle color="primary" style="font-weight: bold;">
-          {{ tipoArticulo === 'SERVICIO' ? 'PRECIO DEL SERVICIO' : 'COSTO Y PRECIO DE VENTA' }}
-        </ion-card-subtitle>
-      </ion-card-header>
-
-      <ion-card-content style="padding-top: 0;">
-        <ion-grid class="ion-no-padding">
-          <ion-row>
+            <!-- DETECCIÓN DE ESTRUCTURA MOD. / ARO Y ASISTENTE -->
             @if (tipoArticulo !== 'SERVICIO') {
-              <ion-col size="6">
-                <ion-item lines="full" class="custom-item">
-                  <ion-icon name="cash-outline" slot="start" color="medium"></ion-icon>
-                  <ion-input type="number" label="Costo U. ($)" labelPlacement="stacked" [(ngModel)]="articulo.costo"
-                    placeholder="0.00"></ion-input>
-                </ion-item>
-              </ion-col>
+              <div class="nombre-helper-row">
+                @if (deteccionNombreActual.modelo) {
+                  <span class="detected-chip">
+                    Modelo: <b>{{ deteccionNombreActual.modelo }}</b>
+                    @if (articulo.marcaNombre || deteccionNombreActual.marca) {
+                      · Marca: <b>{{ articulo.marcaNombre || deteccionNombreActual.marca }}</b>
+                    }
+                  </span>
+                }
+                @if (puedeSugerirFormatoNombre) {
+                  <ion-button fill="clear" size="small" color="primary" class="btn-formato-chip" (click)="aplicarFormatoModeloAro()">
+                    <ion-icon slot="start" name="flash-outline"></ion-icon>
+                    Completar "Mod. ... Aro {{ articulo.marcaNombre }}"
+                  </ion-button>
+                }
+                @if (verificandoDuplicado) {
+                  <span class="checking-chip">
+                    <ion-spinner name="dots"></ion-spinner>
+                    Revisando existentes...
+                  </span>
+                }
+              </div>
             }
-            <ion-col [attr.size]="tipoArticulo === 'SERVICIO' ? 12 : 6">
-              <ion-item lines="full" class="custom-item">
-                <ion-icon name="cash-outline" slot="start" color="success"></ion-icon>
-                <ion-input type="number" label="Precio Venta * ($)" labelPlacement="stacked" [(ngModel)]="articulo.precio"
-                  placeholder="0.00"></ion-input>
-              </ion-item>
-            </ion-col>
-          </ion-row>
 
-          @if (tipoArticulo !== 'SERVICIO') {
-            <ion-row style="margin-top: 8px;">
-              <ion-col size="12">
+            <!-- ALERTA DE POSIBLE ARTÍCULO EXISTENTE (MODELO + MARCA) -->
+            @if (coincidenciasDuplicadas.length > 0 && !duplicadoIgnorado && tipoArticulo !== 'SERVICIO') {
+              <div class="duplicate-alert-box">
+                <div class="duplicate-alert-header">
+                  <div class="duplicate-title">
+                    <ion-icon name="alert-circle-outline"></ion-icon>
+                    <span>Posible producto ya registrado ({{ coincidenciasDuplicadas.length }})</span>
+                  </div>
+                  <ion-button fill="clear" size="small" color="dark" (click)="ignorarDuplicado()" style="margin: 0; font-size: 0.75rem;">
+                    Ignorar
+                  </ion-button>
+                </div>
+                <div class="duplicate-list">
+                  @for (dup of coincidenciasDuplicadas; track dup.id_articulo) {
+                    <div class="duplicate-item">
+                      <div class="dup-info">
+                        <div class="dup-name">
+                          <code>{{ dup.codigo }}</code>
+                          <strong>{{ dup.nombre }}</strong>
+                        </div>
+                        <div class="dup-meta">
+                          Marca: <b>{{ dup.marca }}</b> · Color: {{ dup.color }} · ${{ dup.precio_venta | number:'1.2-2' }} · Stock: <b>{{ dup.stock_total }} pzs</b>
+                        </div>
+                      </div>
+                      <ion-button fill="outline" size="small" color="warning" (click)="abrirArticuloExistente(dup)" class="btn-abrir-dup">
+                        <ion-icon slot="start" name="open-outline"></ion-icon>
+                        Abrir
+                      </ion-button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (tipoArticulo !== 'SERVICIO') {
+              <div class="two-col-selectors">
+                <div class="brand-selector-container">
+                  <div style="flex: 1; min-width: 0;">
+                    <app-selector-entidad
+                      label="Seleccionar Marca *"
+                      placeholder="Buscar o seleccionar marca..."
+                      icon="pricetag-outline"
+                      [opciones]="marcasDisponibles"
+                      [valorSeleccionado]="articulo.marcaId"
+                      (seleccionado)="onMarcaSelected($event)">
+                    </app-selector-entidad>
+                  </div>
+                  <ion-button fill="outline" color="primary" size="small" (click)="abrirModalGestionMarcas()" title="Crear o gestionar marcas (Alt+M)" class="btn-inline-add">
+                    <ion-icon slot="start" name="add-outline"></ion-icon>
+                    Marca
+                  </ion-button>
+                </div>
+
+                <div class="brand-selector-container">
+                  <div style="flex: 1; min-width: 0;">
+                    <app-selector-entidad
+                      label="Proveedor *"
+                      placeholder="Buscar o seleccionar proveedor..."
+                      icon="business-outline"
+                      [opciones]="proveedoresDisponibles"
+                      [valorSeleccionado]="articulo.proveedorId"
+                      (seleccionado)="onProveedorSelected($event)">
+                    </app-selector-entidad>
+                  </div>
+                  <ion-button fill="outline" color="secondary" size="small" (click)="abrirModalNuevoProveedor()" title="Registrar nuevo proveedor (Alt+P)" class="btn-inline-add">
+                    <ion-icon slot="start" name="add-outline"></ion-icon>
+                    Proveedor
+                  </ion-button>
+                </div>
+              </div>
+            }
+          </ion-card-content>
+        </ion-card>
+
+        <!-- ESPECIFICACIONES POR CATEGORÍA -->
+        @if (tipoArticulo === 'ARMAZON' || tipoArticulo === 'Z') {
+          <ion-card class="form-card">
+            <ion-card-header class="card-header-compact">
+              <ion-card-subtitle color="primary" class="card-subtitle-bold">ESPECIFICACIONES DEL ARMAZÓN</ion-card-subtitle>
+            </ion-card-header>
+
+            <ion-card-content class="card-content-compact">
+              <div class="two-col-fields">
                 <ion-item lines="full" class="custom-item">
-                  <ion-input type="number" label="Stock Mínimo Alerta Global" labelPlacement="stacked"
-                    [(ngModel)]="articulo.stockMinimo" placeholder="1"></ion-input>
+                  <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Material" labelPlacement="stacked" [(ngModel)]="articulo.material"
+                    placeholder="Ej. Acetato, Titanio, TR90"></ion-input>
                 </ion-item>
-              </ion-col>
-            </ion-row>
-          }
-        </ion-grid>
-      </ion-card-content>
-    </ion-card>
 
-    <!-- EXISTENCIAS POR SUCURSAL (CON TOTAL CALCULADO EN LA PARTE INFERIOR) -->
-    @if (tipoArticulo !== 'SERVICIO') {
-      <ion-card class="form-card" style="border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-        <ion-card-header style="padding-bottom: 5px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <ion-card-subtitle color="primary" style="font-weight: bold;">
-              <ion-icon name="business-outline" style="vertical-align: middle; margin-right: 4px;"></ion-icon>
-              EXISTENCIAS POR SUCURSAL
-            </ion-card-subtitle>
-            <ion-badge color="tertiary" style="font-size: 0.85rem; padding: 4px 8px;">
-              Total: {{ stockTotalCalculado() }} pzs
-            </ion-badge>
-          </div>
-        </ion-card-header>
-
-        <ion-card-content style="padding-top: 5px;">
-          @for (suc of sucursalesLista; track suc.id) {
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9;">
-              <div>
-                <strong style="font-size: 0.9rem; color: #1e293b;">{{ suc.nombre }}</strong>
-                <div style="font-size: 0.75rem; color: #64748b;">Código: {{ suc.id }}</div>
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Color / Tono" labelPlacement="stacked" [(ngModel)]="articulo.color"
+                    placeholder="Ej. Negro Mate, Carey, Dorado"></ion-input>
+                </ion-item>
               </div>
 
-              <div style="display: flex; align-items: center; background: #f8fafc; border-radius: 8px; border: 1px solid #cbd5e1; padding: 2px;">
-                <ion-button fill="clear" size="small" color="danger" (click)="ajustarStockSucursal(suc.id, -1)" style="margin: 0; --padding-start: 6px; --padding-end: 6px;">
-                  <ion-icon name="remove-outline"></ion-icon>
-                </ion-button>
-                <input type="number" [(ngModel)]="stocksSucursales[suc.id]" style="width: 45px; text-align: center; font-weight: bold; border: none; background: transparent; font-size: 0.95rem; color: #0f172a;" />
-                <ion-button fill="clear" size="small" color="success" (click)="ajustarStockSucursal(suc.id, 1)" style="margin: 0; --padding-start: 6px; --padding-end: 6px;">
-                  <ion-icon name="add-outline"></ion-icon>
-                </ion-button>
+              <ion-item lines="full" class="custom-item">
+                <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
+                <ion-input label="Forma / Estilo" labelPlacement="stacked" [(ngModel)]="articulo.forma"
+                  placeholder="Ej. Rectangular, Redondo, Aviador, Cat-Eye"></ion-input>
+              </ion-item>
+
+              <ion-grid class="ion-no-padding" style="margin-top: 6px;">
+                <ion-row>
+                  <ion-col size="4">
+                    <ion-item lines="full" class="custom-item">
+                      <ion-input type="number" label="Puente (mm)" labelPlacement="stacked" [(ngModel)]="articulo.puente" placeholder="18"></ion-input>
+                    </ion-item>
+                  </ion-col>
+                  <ion-col size="4">
+                    <ion-item lines="full" class="custom-item">
+                      <ion-input type="number" label="Diagonal / Mica" labelPlacement="stacked" [(ngModel)]="articulo.diagonal" placeholder="52"></ion-input>
+                    </ion-item>
+                  </ion-col>
+                  <ion-col size="4">
+                    <ion-item lines="full" class="custom-item">
+                      <ion-input label="Varilla / Base" labelPlacement="stacked" [(ngModel)]="articulo.base" placeholder="140"></ion-input>
+                    </ion-item>
+                  </ion-col>
+                </ion-row>
+              </ion-grid>
+            </ion-card-content>
+          </ion-card>
+        } @else if (tipoArticulo === 'MICA' || tipoArticulo === 'S') {
+          <ion-card class="form-card">
+            <ion-card-header class="card-header-compact">
+              <ion-card-subtitle color="primary" class="card-subtitle-bold">ESPECIFICACIONES DE MICA / CRISTAL</ion-card-subtitle>
+            </ion-card-header>
+
+            <ion-card-content class="card-content-compact">
+              <div class="two-col-fields">
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Material / Índice" labelPlacement="stacked" [(ngModel)]="articulo.material"
+                    placeholder="Ej. CR-39, Policarbonato, 1.67"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Diseño / Tipo" labelPlacement="stacked" [(ngModel)]="articulo.forma"
+                    placeholder="Ej. Monofocal, Bifocal, Progresivo"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Tratamiento / Tono" labelPlacement="stacked" [(ngModel)]="articulo.color"
+                    placeholder="Ej. Antirreflejante, Fotocromático"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-input label="Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
+                    placeholder="Ej. 70mm, Base 4"></ion-input>
+                </ion-item>
               </div>
+            </ion-card-content>
+          </ion-card>
+        } @else if (tipoArticulo === 'LENTE_CONTACTO' || tipoArticulo === 'LC') {
+          <ion-card class="form-card">
+            <ion-card-header class="card-header-compact">
+              <ion-card-subtitle color="primary" class="card-subtitle-bold">ESPECIFICACIONES DE LENTE DE CONTACTO</ion-card-subtitle>
+            </ion-card-header>
+
+            <ion-card-content class="card-content-compact">
+              <div class="two-col-fields">
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Tipo / Uso" labelPlacement="stacked" [(ngModel)]="articulo.material"
+                    placeholder="Ej. Blando Esférico, Tórico, Multifocal"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Graduación / Poder / Color" labelPlacement="stacked" [(ngModel)]="articulo.color"
+                    placeholder="Ej. -2.50 D, Azul, Transparente"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="shapes-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Presentación / Caja" labelPlacement="stacked" [(ngModel)]="articulo.forma"
+                    placeholder="Ej. Caja x6 mensuales, Caja x30 diarios"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-input label="Curva Base / Diámetro" labelPlacement="stacked" [(ngModel)]="articulo.base"
+                    placeholder="Ej. BC 8.6 / DIA 14.2"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-input label="Número de Lote (Opcional)" labelPlacement="stacked" [(ngModel)]="articulo.numeroLote"
+                    placeholder="Ej. LOT-2026A"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-input type="date" label="Fecha de Caducidad" labelPlacement="stacked" [(ngModel)]="articulo.fechaCaducidad"></ion-input>
+                </ion-item>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        } @else if (tipoArticulo === 'ACCESORIO' || tipoArticulo === 'A') {
+          <ion-card class="form-card">
+            <ion-card-header class="card-header-compact">
+              <ion-card-subtitle color="primary" class="card-subtitle-bold">DETALLES DEL ACCESORIO</ion-card-subtitle>
+            </ion-card-header>
+
+            <ion-card-content class="card-content-compact">
+              <div class="two-col-fields">
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="layers-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Tipo / Material" labelPlacement="stacked" [(ngModel)]="articulo.material"
+                    placeholder="Ej. Estuche rígido, Microfibra, Solución"></ion-input>
+                </ion-item>
+
+                <ion-item lines="full" class="custom-item">
+                  <ion-icon name="color-palette-outline" slot="start" color="medium"></ion-icon>
+                  <ion-input label="Color / Presentación" labelPlacement="stacked" [(ngModel)]="articulo.color"
+                    placeholder="Ej. Negro, 60ml, Paquete x10"></ion-input>
+                </ion-item>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        }
+
+      </div>
+
+      <!-- COLUMNA DERECHA: PRECIOS, EXISTENCIAS Y NOTAS -->
+      <div class="form-col">
+
+        <!-- PRECIOS Y COSTOS -->
+        <ion-card class="form-card">
+          <ion-card-header class="card-header-compact">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <ion-card-subtitle color="primary" class="card-subtitle-bold">
+                {{ tipoArticulo === 'SERVICIO' ? 'PRECIO DEL SERVICIO' : 'COSTO Y PRECIO DE VENTA' }}
+              </ion-card-subtitle>
+              @if (margenUtilidad && tipoArticulo !== 'SERVICIO') {
+                <span class="margen-chip" [class.margen-negativo]="margenUtilidad.monto < 0">
+                  Margen: ${{ margenUtilidad.monto | number:'1.2-2' }} ({{ margenUtilidad.porcentaje | number:'1.0-0' }}%)
+                </span>
+              }
             </div>
-          }
+          </ion-card-header>
 
-          <div style="margin-top: 12px; padding: 10px; background: #e0f2fe; border-radius: 8px; text-align: center; color: #0369a1; font-weight: bold; font-size: 0.95rem;">
-            Stock Total Combinado: {{ stockTotalCalculado() }} unidades
-          </div>
-        </ion-card-content>
-      </ion-card>
-    }
+          <ion-card-content class="card-content-compact">
+            <ion-grid class="ion-no-padding">
+              <ion-row>
+                @if (tipoArticulo !== 'SERVICIO') {
+                  <ion-col size="6">
+                    <ion-item lines="full" class="custom-item">
+                      <ion-icon name="cash-outline" slot="start" color="medium"></ion-icon>
+                      <ion-input type="number" label="Costo U. ($)" labelPlacement="stacked" [(ngModel)]="articulo.costo"
+                        placeholder="0.00"></ion-input>
+                    </ion-item>
+                  </ion-col>
+                }
+                <ion-col [attr.size]="tipoArticulo === 'SERVICIO' ? 12 : 6">
+                  <ion-item lines="full" class="custom-item">
+                    <ion-icon name="cash-outline" slot="start" color="success"></ion-icon>
+                    <ion-input #precioInput type="number" label="Precio Venta * ($)" labelPlacement="stacked" [(ngModel)]="articulo.precio"
+                      placeholder="0.00"></ion-input>
+                  </ion-item>
+                </ion-col>
+              </ion-row>
 
-    <!-- DESCRIPCIÓN Y NOTAS -->
-    <ion-card class="form-card" style="border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
-      <ion-card-content style="padding: 5px 10px;">
-        <ion-item lines="none">
-          <ion-icon name="document-text-outline" slot="start" color="medium"></ion-icon>
-          <ion-textarea label="Notas de Observación" labelPlacement="stacked" [(ngModel)]="articulo.descripcion"
-            placeholder="Escribe detalles del servicio o especificaciones adicionales..." [autoGrow]="true">
-          </ion-textarea>
-        </ion-item>
-      </ion-card-content>
-    </ion-card>
+              @if (tipoArticulo !== 'SERVICIO') {
+                <ion-row style="margin-top: 6px;">
+                  <ion-col size="12">
+                    <ion-item lines="full" class="custom-item">
+                      <ion-input type="number" label="Stock Mínimo Alerta Global" labelPlacement="stacked"
+                        [(ngModel)]="articulo.stockMinimo" placeholder="1"></ion-input>
+                    </ion-item>
+                  </ion-col>
+                </ion-row>
+              }
+            </ion-grid>
+          </ion-card-content>
+        </ion-card>
 
+        <!-- EXISTENCIAS POR SUCURSAL -->
+        @if (tipoArticulo !== 'SERVICIO') {
+          <ion-card class="form-card">
+            <ion-card-header class="card-header-compact">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <ion-card-subtitle color="primary" class="card-subtitle-bold">
+                  <ion-icon name="business-outline" style="vertical-align: middle; margin-right: 4px;"></ion-icon>
+                  EXISTENCIAS POR SUCURSAL
+                </ion-card-subtitle>
+                <ion-badge color="tertiary" style="font-size: 0.85rem; padding: 4px 10px;">
+                  Total: {{ stockTotalCalculado() }} pzs
+                </ion-badge>
+              </div>
+            </ion-card-header>
+
+            <ion-card-content class="card-content-compact">
+              <div class="sucursales-grid" [class.multi-col]="pantallaCompleta && sucursalesLista.length > 2">
+                @for (suc of sucursalesLista; track suc.id) {
+                  <div class="sucursal-stock-row">
+                    <div>
+                      <strong style="font-size: 0.9rem; color: #1e293b;">{{ suc.nombre }}</strong>
+                      <div style="font-size: 0.75rem; color: #64748b;">Código: {{ suc.id }}</div>
+                    </div>
+
+                    <div class="stock-stepper-box">
+                      <ion-button fill="clear" size="small" color="danger" (click)="ajustarStockSucursal(suc.id, -1)" style="margin: 0; --padding-start: 6px; --padding-end: 6px;">
+                        <ion-icon name="remove-outline"></ion-icon>
+                      </ion-button>
+                      <input type="number" [(ngModel)]="stocksSucursales[suc.id]" class="stock-input-num" />
+                      <ion-button fill="clear" size="small" color="success" (click)="ajustarStockSucursal(suc.id, 1)" style="margin: 0; --padding-start: 6px; --padding-end: 6px;">
+                        <ion-icon name="add-outline"></ion-icon>
+                      </ion-button>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <div class="stock-total-banner">
+                Stock Total Combinado: {{ stockTotalCalculado() }} unidades
+              </div>
+            </ion-card-content>
+          </ion-card>
+        }
+
+        <!-- DESCRIPCIÓN Y NOTAS -->
+        <ion-card class="form-card">
+          <ion-card-content style="padding: 8px 14px;">
+            <ion-item lines="none">
+              <ion-icon name="document-text-outline" slot="start" color="medium"></ion-icon>
+              <ion-textarea label="Notas de Observación" labelPlacement="stacked" [(ngModel)]="articulo.descripcion"
+                placeholder="Escribe detalles del servicio o especificaciones adicionales..." [autoGrow]="true">
+              </ion-textarea>
+            </ion-item>
+          </ion-card-content>
+        </ion-card>
+
+      </div>
+
+    </div>
   </div>
 </ion-content>

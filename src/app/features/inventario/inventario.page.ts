@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ElementRef, HostListener, ViewChild, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -52,6 +52,7 @@ import { ModalMarcasComponent } from '../../shared/components/modal-marcas/modal
 import { ModalProveedoresComponent } from '../../shared/components/modal-proveedores/modal-proveedores.component';
 import { ModalTrasladosComponent } from '../../shared/components/modal-traslados/modal-traslados.component';
 import { ModalCorteInventarioComponent } from '../../shared/components/modal-corte-inventario/modal-corte-inventario.component';
+import { ModalAtajosInventarioComponent } from '../../shared/components/modal-atajos-inventario/modal-atajos-inventario.component';
 import { BotonSoporteComponent } from '../../shared/components/boton-soporte/boton-soporte.component';
 
 import {
@@ -90,7 +91,8 @@ import {
   closeOutline,
   appsOutline,
   chevronDownOutline,
-  chevronUpOutline
+  chevronUpOutline,
+  keypadOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -146,7 +148,10 @@ export class InventarioPage implements OnInit {
   private router = inject(Router);
   private docsPdf = inject(DocumentosPdfService);
   private cdr = inject(ChangeDetectorRef);
+  private elementRef = inject(ElementRef);
   private yaCargoInicial = false;
+
+  @ViewChild('buscadorInventario') buscadorInventario?: IonSearchbar;
 
   // Modales de Kardex, Lotes/Caducidad, Importación Masiva y Recompra LC
   modalKardexAbierto = false;
@@ -237,8 +242,127 @@ export class InventarioPage implements OnInit {
       closeOutline,
       appsOutline,
       chevronDownOutline,
-      chevronUpOutline
+      chevronUpOutline,
+      keypadOutline
     });
+  }
+
+  private esElementoDeTexto(target: EventTarget | null): boolean {
+    const revisar = (el: Element | null): boolean => {
+      if (!el) return false;
+      const tag = el.tagName?.toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if ((el as HTMLElement).isContentEditable) return true;
+      if (tag === 'ION-INPUT' || tag === 'ION-TEXTAREA' || tag === 'ION-SEARCHBAR') return true;
+      return false;
+    };
+    const active = document.activeElement;
+    const shadowActive = (active as any)?.shadowRoot?.activeElement || null;
+    return revisar(target as Element | null) || revisar(active) || revisar(shadowActive);
+  }
+
+  private hayOverlayAbierto(): boolean {
+    return (
+      this.modalKardexAbierto ||
+      this.modalCaducidadAbierto ||
+      this.modalLotesAbierto ||
+      this.modalImportarAbierto ||
+      this.modalRecompraAbierto ||
+      Boolean(document.querySelector('ion-modal.show-modal, ion-alert, ion-popover'))
+    );
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onInventoryKeydown(event: KeyboardEvent) {
+    if (!this.router.url.includes('/inventario')) return;
+    if (this.elementRef.nativeElement.closest('.ion-page-hidden')) return;
+
+    if (event.key === 'Escape') {
+      if (this.modalKardexAbierto) { this.modalKardexAbierto = false; event.preventDefault(); return; }
+      if (this.modalCaducidadAbierto) { this.modalCaducidadAbierto = false; event.preventDefault(); return; }
+      if (this.modalLotesAbierto) { this.modalLotesAbierto = false; event.preventDefault(); return; }
+      if (this.modalImportarAbierto) { this.modalImportarAbierto = false; event.preventDefault(); return; }
+      if (this.modalRecompraAbierto) { this.modalRecompraAbierto = false; event.preventDefault(); return; }
+      return;
+    }
+
+    if (this.hayOverlayAbierto()) return;
+
+    const key = event.key.toLowerCase();
+    const ctrlOrMeta = event.ctrlKey || event.metaKey;
+    const enTexto = this.esElementoDeTexto(event.target);
+
+    if (ctrlOrMeta && key === 'k') {
+      event.preventDefault();
+      this.buscadorInventario?.setFocus();
+      return;
+    }
+
+    if (event.key === 'F1') {
+      event.preventDefault();
+      this.abrirModalAtajos();
+      return;
+    }
+
+    if (event.altKey && !ctrlOrMeta) {
+      if (key === 'k') { event.preventDefault(); this.abrirModalAtajos(); return; }
+      if (key === 'n') { event.preventDefault(); this.agregarProducto(); return; }
+      if (key === 'r') { event.preventDefault(); this.cargarDatos(); return; }
+      if (key === 'a') { event.preventDefault(); this.toggleFiltroAlertas(); return; }
+      if (key === 'h') { event.preventDefault(); this.mostrarHerramientas = !this.mostrarHerramientas; return; }
+      if (key === 's') {
+        event.preventDefault();
+        this.onSucursalModoChange(this.sucursalModo === 'TODAS' ? 'POR_SUCURSAL' : 'TODAS');
+        return;
+      }
+      if (key === 't') { event.preventDefault(); this.abrirModalTraslados(); return; }
+      if (key === 'm') { event.preventDefault(); this.abrirModalMarcas(); return; }
+      if (key === 'p') { event.preventDefault(); this.abrirModalProveedores(); return; }
+      if (key === 'c') { event.preventDefault(); this.abrirModalCorteInventario(); return; }
+
+      const segMap: Record<string, string> = {
+        '1': 'ARMAZON',
+        '2': 'MICA',
+        '3': 'LENTE_CONTACTO',
+        '4': 'ACCESORIO',
+        '5': 'SERVICIO',
+        '6': 'sucursales'
+      };
+      if (segMap[key]) {
+        event.preventDefault();
+        this.cambiarSegmento({ detail: { value: segMap[key] } });
+        return;
+      }
+    }
+
+    if (!ctrlOrMeta && !event.altKey && !enTexto) {
+      if (event.key === '/') {
+        event.preventDefault();
+        this.buscadorInventario?.setFocus();
+        return;
+      }
+      if (event.key === '?') {
+        event.preventDefault();
+        this.abrirModalAtajos();
+        return;
+      }
+      if (key === 'n') { event.preventDefault(); this.agregarProducto(); return; }
+      if (key === 'r') { event.preventDefault(); this.cargarDatos(); return; }
+      if (key === 'a') { event.preventDefault(); this.toggleFiltroAlertas(); return; }
+      if (key === 'h') { event.preventDefault(); this.mostrarHerramientas = !this.mostrarHerramientas; return; }
+      const segMap: Record<string, string> = {
+        '1': 'ARMAZON',
+        '2': 'MICA',
+        '3': 'LENTE_CONTACTO',
+        '4': 'ACCESORIO',
+        '5': 'SERVICIO',
+        '6': 'sucursales'
+      };
+      if (segMap[key]) {
+        event.preventDefault();
+        this.cambiarSegmento({ detail: { value: segMap[key] } });
+      }
+    }
   }
 
   get puedeGestionar(): boolean {
@@ -502,6 +626,17 @@ export class InventarioPage implements OnInit {
     this.cargarAlertasCaducidad();
   }
 
+  async abrirModalAtajos() {
+    const modal = await this.modalCtrl.create({
+      component: ModalAtajosInventarioComponent,
+      cssClass: 'modal-atajos-compacto',
+      componentProps: {
+        contextoInicial: 'inventario'
+      }
+    });
+    await modal.present();
+  }
+
   async abrirModalCorteInventario() {
     const modal = await this.modalCtrl.create({
       component: ModalCorteInventarioComponent,
@@ -513,6 +648,7 @@ export class InventarioPage implements OnInit {
   async agregarProducto() {
     const modal = await this.modalCtrl.create({
       component: FormularioArticuloComponent,
+      cssClass: 'modal-articulo-grande',
       componentProps: {
         tipoArticulo: this.segmentoActual === 'sucursales' ? 'ARMAZON' : this.segmentoActual,
       },
@@ -520,7 +656,11 @@ export class InventarioPage implements OnInit {
 
     await modal.present();
 
-    const { data } = await modal.onWillDismiss();
+    const { data, role } = await modal.onWillDismiss();
+    if (role === 'abrirExistente' && data?.abrirExistente) {
+      await this.editarProducto(data.abrirExistente);
+      return;
+    }
     if (data) {
       if (data.categoria && data.categoria !== this.segmentoActual) {
         this.segmentoActual = data.categoria;
@@ -575,6 +715,7 @@ export class InventarioPage implements OnInit {
   async editarProducto(producto: Articulo) {
     const modal = await this.modalCtrl.create({
       component: FormularioArticuloComponent,
+      cssClass: 'modal-articulo-grande',
       componentProps: {
         tipoArticulo: producto.categoria,
         articuloExistente: producto,

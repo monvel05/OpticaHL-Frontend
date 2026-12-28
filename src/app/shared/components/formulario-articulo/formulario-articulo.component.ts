@@ -2,22 +2,30 @@ import {
   Component,
   Input,
   OnInit,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  ViewChild,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef
 } from '@angular/core';
-
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { 
-  IonHeader, IonToolbar, IonButtons, IonButton, IonIcon, IonTitle, 
-  IonContent, IonCard, IonCardHeader, IonCardSubtitle, IonCardContent, 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
+import {
+  IonHeader, IonToolbar, IonButtons, IonButton, IonIcon, IonTitle,
+  IonContent, IonCard, IonCardHeader, IonCardSubtitle, IonCardContent,
   IonItem, IonInput, IonGrid, IonRow, IonCol, IonTextarea,
   IonSegment, IonSegmentButton, IonBadge, IonLabel, IonSelect, IonSelectOption,
-  ModalController, AlertController 
+  IonSpinner, ModalController, AlertController
 } from '@ionic/angular/standalone';
 import { SelectorEntidadComponent } from '../selector-entidad/selector-entidad.component';
 import { ModalMarcasComponent } from '../modal-marcas/modal-marcas.component';
 import { ProveedorModalComponent } from '../proveedor-modal/proveedor-modal.component';
+import { ModalAtajosInventarioComponent } from '../modal-atajos-inventario/modal-atajos-inventario.component';
 
 import { InventarioService } from 'src/app/core/services/inventario.service';
 import { MarcaService } from 'src/app/core/services/marca.service';
@@ -40,38 +48,46 @@ import {
   addOutline,
   removeOutline,
   buildOutline,
-  eyeOutline
+  eyeOutline,
+  expandOutline,
+  contractOutline,
+  keypadOutline,
+  alertCircleOutline,
+  openOutline,
+  flashOutline
 } from 'ionicons/icons';
 
 @Component({
   selector: 'app-formulario-articulo',
   standalone: true,
   imports: [
-    FormsModule, 
+    CommonModule,
+    FormsModule,
     SelectorEntidadComponent,
-    IonHeader, 
-    IonToolbar, 
-    IonButtons, 
-    IonButton, 
-    IonIcon, 
-    IonTitle, 
-    IonContent, 
-    IonCard, 
-    IonCardHeader, 
-    IonCardSubtitle, 
-    IonCardContent, 
-    IonItem, 
-    IonInput, 
-    IonGrid, 
-    IonRow, 
-    IonCol, 
+    IonHeader,
+    IonToolbar,
+    IonButtons,
+    IonButton,
+    IonIcon,
+    IonTitle,
+    IonContent,
+    IonCard,
+    IonCardHeader,
+    IonCardSubtitle,
+    IonCardContent,
+    IonItem,
+    IonInput,
+    IonGrid,
+    IonRow,
+    IonCol,
     IonTextarea,
     IonSegment,
     IonSegmentButton,
     IonBadge,
     IonLabel,
     IonSelect,
-    IonSelectOption
+    IonSelectOption,
+    IonSpinner
   ],
   templateUrl: './formulario-articulo.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -81,6 +97,9 @@ export class FormularioArticuloComponent implements OnInit {
   @Input() tipoArticulo: string = 'ARMAZON';
   @Input() articuloExistente: any = null;
 
+  @ViewChild('nombreInput') nombreInput?: IonInput;
+  @ViewChild('precioInput') precioInput?: IonInput;
+
   private modalCtrl = inject(ModalController);
   private inventarioService = inject(InventarioService);
   private marcaService = inject(MarcaService);
@@ -88,10 +107,19 @@ export class FormularioArticuloComponent implements OnInit {
   private authService = inject(AuthService);
   private alertController = inject(AlertController);
   private cdr = inject(ChangeDetectorRef);
+  private elementRef = inject(ElementRef);
+  private destroyRef = inject(DestroyRef);
 
   tituloVista: string = '';
   puedeEditarClaveSat: boolean = false;
   guardando: boolean = false;
+  pantallaCompleta: boolean = false;
+
+  // Verificación de duplicados por modelo y marca
+  verificandoDuplicado: boolean = false;
+  coincidenciasDuplicadas: any[] = [];
+  duplicadoIgnorado: boolean = false;
+  private verificacionSubject = new Subject<{ nombre: string; marca: string; categoria: string }>();
 
   clavesSatOpciones = [
     { codigo: '42142901', descripcion: '42142901 - Anteojos / Armazón' },
@@ -144,13 +172,20 @@ export class FormularioArticuloComponent implements OnInit {
       addOutline,
       removeOutline,
       buildOutline,
-      eyeOutline
+      eyeOutline,
+      expandOutline,
+      contractOutline,
+      keypadOutline,
+      alertCircleOutline,
+      openOutline,
+      flashOutline
     });
   }
 
   ngOnInit() {
     this.puedeEditarClaveSat = this.authService.tieneRolesPermitidos(['ADMINISTRADOR', 'CONTADOR']);
     this.definirTituloYValores();
+    this.configurarVerificacionDuplicados();
     this.cargarMarcas();
     this.cargarProveedores();
 
@@ -202,6 +237,263 @@ export class FormularioArticuloComponent implements OnInit {
       };
     } else if (this.tipoArticulo === 'SERVICIO') {
       this.actualizarCodigoAutomatico({ categoria: 'SERVICIO' });
+    }
+  }
+
+  private configurarVerificacionDuplicados() {
+    this.verificacionSubject
+      .pipe(
+        debounceTime(380),
+        distinctUntilChanged((a, b) => a.nombre === b.nombre && a.marca === b.marca && a.categoria === b.categoria),
+        switchMap(({ nombre, marca, categoria }) => {
+          if (categoria === 'SERVICIO') {
+            this.verificandoDuplicado = false;
+            return of(null);
+          }
+          const parsed = this.extraerModeloYMarca(nombre);
+          const modelo = parsed.modelo || nombre.trim();
+          const marcaEfectiva = marca || parsed.marca;
+          const compact = modelo.replace(/[^a-zA-Z0-9]/g, '');
+
+          if (compact.length < 2) {
+            this.verificandoDuplicado = false;
+            return of({ success: true, existe: false, coincidencias: [] });
+          }
+
+          this.verificandoDuplicado = true;
+          this.cdr.markForCheck();
+          return this.inventarioService
+            .verificarDuplicado({
+              modelo,
+              marca: marcaEfectiva,
+              nombre,
+              excluir_id: this.articuloExistente?.id_articulo || null
+            })
+            .pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => {
+        this.verificandoDuplicado = false;
+        if (res && res.success) {
+          this.coincidenciasDuplicadas = res.coincidencias || [];
+        } else {
+          this.coincidenciasDuplicadas = [];
+        }
+        this.cdr.markForCheck();
+      });
+  }
+
+  extraerModeloYMarca(nombre: string): { modelo: string; marca: string } {
+    const texto = String(nombre || '').trim();
+    if (!texto) return { modelo: '', marca: '' };
+
+    const matchMod = texto.match(/^\s*mod(?:elo)?\.?\s+(.+?)(?:\s+aro\s+(.+))?$/i);
+    if (matchMod) {
+      return {
+        modelo: String(matchMod[1] || '').trim(),
+        marca: String(matchMod[2] || '').trim()
+      };
+    }
+
+    const matchAro = texto.match(/^(.+?)\s+aro\s+(.+)$/i);
+    if (matchAro) {
+      return {
+        modelo: String(matchAro[1] || '').trim(),
+        marca: String(matchAro[2] || '').trim()
+      };
+    }
+
+    return { modelo: '', marca: '' };
+  }
+
+  get deteccionNombreActual(): { modelo: string; marca: string } {
+    return this.extraerModeloYMarca(this.articulo.nombre);
+  }
+
+  get puedeSugerirFormatoNombre(): boolean {
+    if (this.tipoArticulo === 'SERVICIO') return false;
+    const nombre = String(this.articulo.nombre || '').trim();
+    const marca = String(this.articulo.marcaNombre || '').trim();
+    if (!nombre || !marca || marca.toLowerCase() === 'varias marcas') return false;
+    const lower = nombre.toLowerCase();
+    return !(lower.startsWith('mod.') && lower.includes(`aro ${marca.toLowerCase()}`));
+  }
+
+  aplicarFormatoModeloAro() {
+    const nombre = String(this.articulo.nombre || '').trim();
+    const marca = String(this.articulo.marcaNombre || '').trim();
+    if (!marca) {
+      if (!nombre) {
+        this.articulo.nombre = 'Mod. ';
+      }
+      setTimeout(() => this.nombreInput?.setFocus(), 30);
+      return;
+    }
+
+    const parsed = this.extraerModeloYMarca(nombre);
+    const modeloBase = (parsed.modelo || nombre)
+      .replace(/^\s*mod(?:elo)?\.?\s+/i, '')
+      .replace(/\s+aro\s+.*$/i, '')
+      .trim();
+
+    if (modeloBase) {
+      this.articulo.nombre = `Mod. ${modeloBase} Aro ${marca}`;
+      this.onNombreOrMarcaChanged();
+    } else {
+      this.articulo.nombre = `Mod.  Aro ${marca}`;
+      setTimeout(() => this.nombreInput?.setFocus(), 30);
+    }
+  }
+
+  onNombreOrMarcaChanged() {
+    this.duplicadoIgnorado = false;
+    this.verificacionSubject.next({
+      nombre: String(this.articulo.nombre || ''),
+      marca: String(this.articulo.marcaNombre || ''),
+      categoria: this.tipoArticulo
+    });
+  }
+
+  ignorarDuplicado() {
+    this.duplicadoIgnorado = true;
+  }
+
+  abrirArticuloExistente(coincidencia: any) {
+    this.modalCtrl.dismiss({ abrirExistente: coincidencia }, 'abrirExistente');
+  }
+
+  togglePantallaCompleta() {
+    this.pantallaCompleta = !this.pantallaCompleta;
+    const modalEl = this.elementRef.nativeElement.closest('ion-modal');
+    if (modalEl) {
+      modalEl.classList.toggle('modal-articulo-expandido', this.pantallaCompleta);
+    }
+    this.cdr.markForCheck();
+  }
+
+  async abrirAtajos() {
+    const modal = await this.modalCtrl.create({
+      component: ModalAtajosInventarioComponent,
+      cssClass: 'modal-atajos-compacto',
+      componentProps: {
+        contextoInicial: 'formulario'
+      }
+    });
+    await modal.present();
+  }
+
+  get margenUtilidad(): { monto: number; porcentaje: number } | null {
+    const costo = Number(this.articulo.costo || 0);
+    const precio = Number(this.articulo.precio || 0);
+    if (precio <= 0 || costo <= 0) return null;
+    const monto = precio - costo;
+    const porcentaje = (monto / precio) * 100;
+    return { monto, porcentaje };
+  }
+
+  private esModalSuperiorActivo(): boolean {
+    if (document.querySelector('ion-alert, ion-popover')) return false;
+    const modalesAbiertos = Array.from(document.querySelectorAll('ion-modal.show-modal'));
+    const miModal = this.elementRef.nativeElement.closest('ion-modal');
+    if (modalesAbiertos.length === 0 || !miModal) return true;
+    return modalesAbiertos[modalesAbiertos.length - 1] === miModal;
+  }
+
+  private esElementoDeTexto(target: EventTarget | null): boolean {
+    const revisar = (el: Element | null): boolean => {
+      if (!el) return false;
+      const tag = el.tagName?.toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if ((el as HTMLElement).isContentEditable) return true;
+      if (tag === 'ION-INPUT' || tag === 'ION-TEXTAREA' || tag === 'ION-SEARCHBAR') return true;
+      return false;
+    };
+    const active = document.activeElement;
+    const shadowActive = (active as any)?.shadowRoot?.activeElement || null;
+    return revisar(target as Element | null) || revisar(active) || revisar(shadowActive);
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onFormKeydown(event: KeyboardEvent) {
+    if (!this.esModalSuperiorActivo()) return;
+
+    const key = event.key.toLowerCase();
+    const ctrlOrMeta = event.ctrlKey || event.metaKey;
+
+    if (ctrlOrMeta && (key === 's' || key === 'enter')) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!this.guardando && this.articulo.nombre && Number(this.articulo.precio) > 0) {
+        this.guardar();
+      }
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      if (document.querySelector('app-selector-entidad .dropdown-panel')) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      this.cerrar();
+      return;
+    }
+
+    if (event.altKey && !ctrlOrMeta) {
+      if (key === 'x') {
+        event.preventDefault();
+        this.togglePantallaCompleta();
+        return;
+      }
+      if (key === 'k') {
+        event.preventDefault();
+        this.abrirAtajos();
+        return;
+      }
+      if (key === 'b') {
+        event.preventDefault();
+        this.nombreInput?.setFocus();
+        return;
+      }
+      if (key === 'v') {
+        event.preventDefault();
+        this.precioInput?.setFocus();
+        return;
+      }
+      if (key === 'm' && this.tipoArticulo !== 'SERVICIO') {
+        event.preventDefault();
+        this.abrirModalGestionMarcas();
+        return;
+      }
+      if (key === 'p' && this.tipoArticulo !== 'SERVICIO') {
+        event.preventDefault();
+        this.abrirModalNuevoProveedor();
+        return;
+      }
+      const categoriasMap: Record<string, string> = {
+        '1': 'ARMAZON',
+        '2': 'MICA',
+        '3': 'LENTE_CONTACTO',
+        '4': 'ACCESORIO',
+        '5': 'SERVICIO'
+      };
+      if (categoriasMap[key]) {
+        event.preventDefault();
+        this.onCategoriaChange({ detail: { value: categoriasMap[key] } });
+        return;
+      }
+    }
+
+    if (event.key === 'F1') {
+      event.preventDefault();
+      this.abrirAtajos();
+      return;
+    }
+
+    if (event.key === '?' && !this.esElementoDeTexto(event.target)) {
+      event.preventDefault();
+      this.abrirAtajos();
     }
   }
 
@@ -337,6 +629,7 @@ export class FormularioArticuloComponent implements OnInit {
             this.articulo.proveedorId = nueva.id_proveedor;
           }
           this.actualizarCodigoAutomatico({ id_marca: nueva.id_marca, marca: nueva.nombre, prefijo: nueva.prefijo_codigo });
+          this.onNombreOrMarcaChanged();
           this.cdr.markForCheck();
         }
       });
@@ -408,10 +701,13 @@ export class FormularioArticuloComponent implements OnInit {
     if (!this.articuloExistente) {
       if (this.tipoArticulo === 'SERVICIO') {
         this.actualizarCodigoAutomatico({ categoria: 'SERVICIO' });
+        this.coincidenciasDuplicadas = [];
       } else if (this.articulo.marcaId || this.articulo.marcaNombre) {
         this.actualizarCodigoAutomatico({ id_marca: this.articulo.marcaId, marca: this.articulo.marcaNombre });
+        this.onNombreOrMarcaChanged();
       } else {
         this.articulo.codigo = '';
+        this.onNombreOrMarcaChanged();
       }
     }
   }
@@ -429,6 +725,7 @@ export class FormularioArticuloComponent implements OnInit {
       }
     }
     this.actualizarCodigoAutomatico({ id_marca: marcaFull.id, marca: marcaFull.nombre, prefijo: marcaFull.prefijo_codigo });
+    this.onNombreOrMarcaChanged();
     this.cdr.markForCheck();
   }
 

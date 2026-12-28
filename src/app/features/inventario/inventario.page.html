@@ -24,9 +24,21 @@
         <ion-icon slot="end" [name]="mostrarHerramientas ? 'chevron-up-outline' : 'chevron-down-outline'" style="font-size: 14px; margin-left: 4px;"></ion-icon>
       </ion-button>
 
-      <ion-button (click)="agregarProducto()" fill="solid" color="success" size="small" style="font-weight: bold; margin-right: 6px;">
+      <ion-button (click)="agregarProducto()" fill="solid" color="success" size="small" style="font-weight: bold; margin-right: 6px;" title="Nuevo Artículo (Alt+N o N)">
         <ion-icon slot="start" name="add-outline"></ion-icon>
         <span class="ion-hide-sm-down">Nuevo Artículo</span>
+      </ion-button>
+
+      <ion-button
+        (click)="abrirModalAtajos()"
+        fill="outline"
+        color="light"
+        size="small"
+        style="font-weight: 600; margin-right: 4px;"
+        title="Ver atajos de teclado (?)"
+      >
+        <ion-icon slot="start" name="keypad-outline"></ion-icon>
+        <span class="ion-hide-sm-down">Atajos</span>
       </ion-button>
 
       <!-- Campana: Filtro de Stock Crítico -->
@@ -113,7 +125,8 @@
   <!-- BARRA DE BÚSQUEDA Y FILTRO TOGGLE DE SUCURSAL -->
   <ion-toolbar color="primary">
     <ion-searchbar
-      placeholder="Buscar por código, nombre o marca..."
+      #buscadorInventario
+      placeholder="Buscar por código, nombre o marca... (Ctrl+K o /)"
       [debounce]="200"
       (ionInput)="onSearchChange($event)"
       class="custom-searchbar"

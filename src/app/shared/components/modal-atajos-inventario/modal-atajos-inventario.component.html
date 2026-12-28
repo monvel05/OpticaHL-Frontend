@@ -1,0 +1,78 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-title style="font-size: 1rem;">
+      <ion-icon name="keypad-outline" style="vertical-align: middle; margin-right: 8px;"></ion-icon>
+      Atajos de Teclado
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cerrar()" title="Cerrar (Esc)">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar color="primary">
+    <ion-segment
+      [value]="seccionActiva"
+      (ionChange)="seccionActiva = $any($event.detail.value)"
+      style="--background: rgba(255, 255, 255, 0.14); border-radius: 0;"
+    >
+      <ion-segment-button value="inventario">
+        <ion-label>Inventario</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="formulario">
+        <ion-label>Formulario Artículo</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding" color="light">
+  @if (seccionActiva === 'inventario') {
+    <div class="atajos-intro">
+      Los atajos de una sola tecla (<code>N</code>, <code>/</code>, <code>1-6</code>, <code>?</code>) funcionan cuando no estás escribiendo dentro de un campo de texto. Los atajos con <code>Alt</code> o <code>Ctrl</code> funcionan siempre.
+    </div>
+
+    <div class="atajos-lista">
+      @for (item of atajosInventario; track item.descripcion) {
+        <div class="atajo-row">
+          <span class="atajo-desc">{{ item.descripcion }}</span>
+          <span class="atajo-keys">
+            @for (k of item.teclas; track k; let last = $last) {
+              <kbd class="kbd-key">{{ k }}</kbd>
+              @if (!last) {
+                <span class="kbd-plus">+</span>
+              }
+            }
+          </span>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="atajos-intro">
+      Disponibles mientras creas o editas un artículo, incluso cuando el cursor está dentro de un campo.
+    </div>
+
+    <div class="atajos-lista">
+      @for (item of atajosFormulario; track item.descripcion) {
+        <div class="atajo-row">
+          <span class="atajo-desc">{{ item.descripcion }}</span>
+          <span class="atajo-keys">
+            @for (k of item.teclas; track k; let last = $last) {
+              <kbd class="kbd-key">{{ k }}</kbd>
+              @if (!last) {
+                <span class="kbd-plus">+</span>
+              }
+            }
+          </span>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="atajos-footer">
+    <ion-button expand="block" color="primary" (click)="cerrar()">
+      Entendido (Esc)
+    </ion-button>
+  </div>
+</ion-content>

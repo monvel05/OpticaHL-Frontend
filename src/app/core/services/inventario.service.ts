@@ -158,6 +158,42 @@ export class InventarioService {
     );
   }
 
+  verificarDuplicado(params: { modelo?: string; marca?: string; nombre?: string; excluir_id?: number | null }): Observable<{
+    success: boolean;
+    existe: boolean;
+    modelo_detectado?: string;
+    marca_detectada?: string;
+    coincidencias: Array<{
+      id_articulo: number;
+      codigo: string;
+      nombre: string;
+      categoria: string;
+      clave_prod_serv?: string | null;
+      id_proveedor?: number | null;
+      marca: string;
+      color: string;
+      material: string;
+      estilo: string;
+      puente?: number;
+      diagonal?: number;
+      base?: string;
+      stock_minimo?: number;
+      precio_venta: number;
+      costo: number;
+      stock_total: number;
+      stock_actual?: number;
+      stocks_sucursales?: Record<string, number>;
+      tipo_coincidencia: 'EXACTA' | 'SIMILAR';
+    }>;
+  }> {
+    const query: Record<string, string> = {};
+    if (params.modelo) query['modelo'] = params.modelo;
+    if (params.marca) query['marca'] = params.marca;
+    if (params.nombre) query['nombre'] = params.nombre;
+    if (params.excluir_id) query['excluir_id'] = String(params.excluir_id);
+    return this.http.get<any>(`${this.URL_ARTICULOS}/verificar-duplicado`, { params: query });
+  }
+
   actualizarArticulo(id: number, articulo: any): Observable<any> {
     return this.http.put<any>(`${this.URL_ARTICULOS}/${id}`, articulo);
   }
