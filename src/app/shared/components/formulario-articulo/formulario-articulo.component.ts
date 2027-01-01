@@ -246,9 +246,9 @@ export class FormularioArticuloComponent implements OnInit {
         debounceTime(380),
         distinctUntilChanged((a, b) => a.nombre === b.nombre && a.marca === b.marca && a.categoria === b.categoria),
         switchMap(({ nombre, marca, categoria }) => {
-          if (categoria === 'SERVICIO') {
+          if (categoria !== 'ARMAZON' && categoria !== 'Z') {
             this.verificandoDuplicado = false;
-            return of(null);
+            return of({ success: true, existe: false, coincidencias: [] });
           }
           const parsed = this.extraerModeloYMarca(nombre);
           const modelo = parsed.modelo || nombre.trim();
@@ -307,12 +307,41 @@ export class FormularioArticuloComponent implements OnInit {
     return { modelo: '', marca: '' };
   }
 
+  get esArmazon(): boolean {
+    return this.tipoArticulo === 'ARMAZON' || this.tipoArticulo === 'Z';
+  }
+
+  get labelNombreArticulo(): string {
+    return this.esArmazon ? 'Nombre * (Ej. Mod. RB2140 Aro Ray-Ban)' : 'Nombre *';
+  }
+
+  get placeholderNombreArticulo(): string {
+    switch (this.tipoArticulo) {
+      case 'ARMAZON':
+      case 'Z':
+        return 'Mod. [Modelo*] Aro [Marca]';
+      case 'MICA':
+      case 'S':
+        return 'Ej. Mica Monofocal Antirreflejante';
+      case 'LENTE_CONTACTO':
+      case 'LC':
+        return 'Ej. Acuvue Oasys Caja x6';
+      case 'ACCESORIO':
+      case 'A':
+        return 'Ej. Cadena 100 / Estuche rígido';
+      case 'SERVICIO':
+        return 'Ej. Examen de la vista completo';
+      default:
+        return 'Nombre del artículo';
+    }
+  }
+
   get deteccionNombreActual(): { modelo: string; marca: string } {
     return this.extraerModeloYMarca(this.articulo.nombre);
   }
 
   get puedeSugerirFormatoNombre(): boolean {
-    if (this.tipoArticulo === 'SERVICIO') return false;
+    if (!this.esArmazon) return false;
     const nombre = String(this.articulo.nombre || '').trim();
     const marca = String(this.articulo.marcaNombre || '').trim();
     if (!nombre || !marca || marca.toLowerCase() === 'varias marcas') return false;
@@ -698,10 +727,13 @@ export class FormularioArticuloComponent implements OnInit {
   onCategoriaChange(event: any) {
     this.tipoArticulo = event.detail.value;
     this.definirTituloYValores();
+    if (!this.esArmazon) {
+      this.coincidenciasDuplicadas = [];
+      this.verificandoDuplicado = false;
+    }
     if (!this.articuloExistente) {
       if (this.tipoArticulo === 'SERVICIO') {
         this.actualizarCodigoAutomatico({ categoria: 'SERVICIO' });
-        this.coincidenciasDuplicadas = [];
       } else if (this.articulo.marcaId || this.articulo.marcaNombre) {
         this.actualizarCodigoAutomatico({ id_marca: this.articulo.marcaId, marca: this.articulo.marcaNombre });
         this.onNombreOrMarcaChanged();

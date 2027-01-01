@@ -113,15 +113,15 @@
               <ion-icon [name]="tipoArticulo === 'SERVICIO' ? 'build-outline' : (tipoArticulo === 'MICA' ? 'eye-outline' : (tipoArticulo === 'ACCESORIO' ? 'pricetag-outline' : 'glasses-outline'))" slot="start" color="medium"></ion-icon>
               <ion-input
                 #nombreInput
-                label="Nombre * (Ej. Mod. RB2140 Aro Ray-Ban)"
+                [label]="labelNombreArticulo"
                 labelPlacement="stacked"
                 [(ngModel)]="articulo.nombre"
                 (ngModelChange)="onNombreOrMarcaChanged()"
-                [placeholder]="tipoArticulo === 'SERVICIO' ? 'Ej. Examen de la vista completo' : 'Mod. [Modelo*] Aro [Marca]'"></ion-input>
+                [placeholder]="placeholderNombreArticulo"></ion-input>
             </ion-item>
 
-            <!-- DETECCIÓN DE ESTRUCTURA MOD. / ARO Y ASISTENTE -->
-            @if (tipoArticulo !== 'SERVICIO') {
+            <!-- DETECCIÓN DE ESTRUCTURA MOD. / ARO Y ASISTENTE (SOLO ARMAZONES) -->
+            @if (esArmazon) {
               <div class="nombre-helper-row">
                 @if (deteccionNombreActual.modelo) {
                   <span class="detected-chip">
@@ -146,8 +146,8 @@
               </div>
             }
 
-            <!-- ALERTA DE POSIBLE ARTÍCULO EXISTENTE (MODELO + MARCA) -->
-            @if (coincidenciasDuplicadas.length > 0 && !duplicadoIgnorado && tipoArticulo !== 'SERVICIO') {
+            <!-- ALERTA DE POSIBLE ARTÍCULO EXISTENTE (MODELO + MARCA, SOLO ARMAZONES) -->
+            @if (coincidenciasDuplicadas.length > 0 && !duplicadoIgnorado && esArmazon) {
               <div class="duplicate-alert-box">
                 <div class="duplicate-alert-header">
                   <div class="duplicate-title">
